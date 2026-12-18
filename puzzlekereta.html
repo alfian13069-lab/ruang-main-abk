@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Puzzle Kereta Api - Game Anak SD Kelas 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 50%, #DCFCE7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Gaya tombol 3D ceria ala mainan anak */
+        .btn-kid {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-kid:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        /* Slot papan puzzle */
+        .board-slot {
+            position: relative;
+            border: 2px dashed #60A5FA;
+            background-color: rgba(255, 255, 255, 0.55);
+            transition: background-color 0.2s, transform 0.2s;
+            overflow: hidden;
+        }
+        .board-slot.highlight {
+            background-color: rgba(254, 240, 138, 0.8);
+            border-color: #EAB308;
+            transform: scale(0.98);
+        }
+        .board-slot.solved {
+            border: none;
+            background-color: transparent;
+        }
+
+        /* Kepingan puzzle */
+        .puzzle-piece {
+            cursor: grab;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), inset 0 0 0 2px rgba(255,255,255,0.6);
+            touch-action: none;
+            position: relative;
+            background: white;
+        }
+        .puzzle-piece:active {
+            cursor: grabbing;
+        }
+        .puzzle-piece.selected {
+            outline: 4px solid #F59E0B;
+            transform: scale(1.08);
+            z-index: 30;
+            box-shadow: 0 10px 20px rgba(245, 158, 11, 0.45);
+        }
+        .puzzle-piece.dragging {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transform: scale(1.08) rotate(2deg);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.35);
+            transition: none;
+        }
+
+        /* Animasi kilau saat potongan cocok */
+        @keyframes popSnap {
+            0% { transform: scale(1.18); filter: brightness(1.3); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .snap-anim {
+            animation: popSnap 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Animasi konfeti */
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            top: -20px;
+            z-index: 100;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+
+        /* Animasi kereta bergerak saat menang */
+        @keyframes trainChug {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+        .train-celebrate {
+            animation: trainChug 0.4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen p-2 sm:p-4">
+
+    <!-- Header & Kontrol Game -->
+    <header class="max-w-5xl w-full mx-auto bg-white/90 backdrop-blur-md rounded-2xl p-2.5 sm:p-3.5 shadow-lg border-2 border-sky-200 flex flex-wrap items-center justify-between gap-2">
+        <!-- Judul -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-400 rounded-xl flex items-center justify-center text-2xl sm:text-3xl shadow-inner border-2 border-amber-500">
+                🚂
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-bold text-sky-800 leading-tight">Puzzle Kereta Api</h1>
+                <p class="text-xs sm:text-sm text-sky-600 font-medium">Susun 10 bagian gambar kereta! (Kelas 2 SD)</p>
+            </div>
+        </div>
+
+        <!-- Status Langkah & Waktu -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-sky-50 px-3 py-1.5 rounded-xl border border-sky-200">
+            <div class="text-center px-1.5">
+                <span class="block text-[10px] sm:text-xs text-sky-600 font-bold uppercase">Terpasang</span>
+                <span id="progress-text" class="text-sm sm:text-lg font-bold text-emerald-600">0 / 10</span>
+            </div>
+            <div class="h-6 w-px bg-sky-200"></div>
+            <div class="text-center px-1.5">
+                <span class="block text-[10px] sm:text-xs text-sky-600 font-bold uppercase">Langkah</span>
+                <span id="moves-text" class="text-sm sm:text-lg font-bold text-amber-600">0</span>
+            </div>
+            <div class="h-6 w-px bg-sky-200"></div>
+            <div class="text-center px-1.5">
+                <span class="block text-[10px] sm:text-xs text-sky-600 font-bold uppercase">Waktu</span>
+                <span id="timer-text" class="text-sm sm:text-lg font-bold text-sky-700">00:00</span>
+            </div>
+        </div>
+
+        <!-- Tombol Bantuan & Kontrol -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button id="btn-hint" onclick="toggleHint()" class="btn-kid bg-purple-500 hover:bg-purple-600 text-white px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Tampilkan atau sembunyikan bayangan gambar">
+                <span>👻</span>
+                <span id="hint-label">Bayangan: Aktif</span>
+            </button>
+
+            <button id="btn-preview" onclick="openPreviewModal()" class="btn-kid bg-amber-400 hover:bg-amber-500 text-amber-950 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Lihat gambar utuh">
+                <span>🖼️</span>
+                <span class="hidden sm:inline">Lihat Gambar</span>
+            </button>
+
+            <button id="btn-sound" onclick="toggleSound()" class="btn-kid bg-sky-500 hover:bg-sky-600 text-white p-2 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1" title="Suara">
+                <span id="sound-icon">🔊</span>
+            </button>
+
+            <button id="btn-reset" onclick="resetGame()" class="btn-kid bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Mulai ulang dan acak kepingan">
+                <span>🔄</span>
+                <span>Acak Ulang</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Area Utama Game -->
+    <main class="max-w-5xl w-full mx-auto flex-1 flex flex-col justify-center gap-3 sm:gap-4 my-2">
+        
+        <!-- Petunjuk Singkat Ramah Anak -->
+        <div id="instruction-banner" class="bg-amber-100/90 border-2 border-amber-300 text-amber-900 px-3 py-1.5 rounded-xl text-center text-xs sm:text-sm font-semibold shadow-sm">
+            💡 <b>Cara Bermain:</b> Tarik (geser) potongan gambar ke kotak di atas, atau <b>ketuk potongan</b> lalu <b>ketuk kotak tujuannya</b>!
+        </div>
+
+        <!-- Papan Target Puzzle (Grid 5 Kolom x 2 Baris, Rasio 5:2) -->
+        <div class="w-full max-w-4xl mx-auto bg-white p-2 sm:p-3 rounded-2xl shadow-xl border-4 border-sky-400 relative">
+            <div id="puzzle-board" class="relative w-full aspect-[5/2] bg-sky-50 rounded-xl overflow-hidden grid grid-cols-5 grid-rows-2 border-2 border-sky-300">
+                <!-- Bayangan Bantuan (Background Hint) -->
+                <canvas id="hint-canvas" class="absolute inset-0 w-full h-full opacity-30 pointer-events-none transition-opacity duration-300"></canvas>
+                <!-- 10 Slot Target akan digenerate oleh JavaScript -->
+            </div>
+        </div>
+
+        <!-- Area Baki Kepingan Puzzle Acak -->
+        <div class="w-full max-w-4xl mx-auto bg-white/85 backdrop-blur-sm p-2.5 sm:p-3.5 rounded-2xl shadow-lg border-2 border-emerald-300">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-1.5">
+                    🧩 Kepingan Puzzle (Pilih atau Geser ke Atas):
+                </span>
+                <span id="remaining-badge" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                    Sisa 10 keping
+                </span>
+            </div>
+            
+            <!-- Grid 5x2 atau Flex Wrap untuk menampung 10 kepingan secara rapi -->
+            <div id="pieces-tray" class="grid grid-cols-5 gap-2 sm:gap-3 min-h-[90px] sm:min-h-[130px] items-center justify-items-center bg-emerald-50/70 p-2 rounded-xl border border-emerald-200">
+                <!-- Kepingan puzzle digenerate oleh JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Lihat Gambar Utuh -->
+    <div id="preview-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="closePreviewModal()">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 max-w-3xl w-full shadow-2xl border-4 border-amber-400 transform transition-all" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg sm:text-2xl font-bold text-sky-800 flex items-center gap-2">
+                    🖼️ Contoh Gambar Kereta Api
+                </h2>
+                <button onclick="closePreviewModal()" class="btn-kid bg-rose-500 hover:bg-rose-600 text-white w-9 h-9 rounded-xl font-bold text-lg flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            <div class="rounded-2xl overflow-hidden border-4 border-sky-200 shadow-inner aspect-[5/2] w-full bg-sky-100">
+                <canvas id="preview-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="mt-4 text-center">
+                <button onclick="closePreviewModal()" class="btn-kid bg-sky-500 hover:bg-sky-600 text-white px-6 py-2.5 rounded-xl font-bold text-base">
+                    Lanjut Menyusun Puzzle! 👍
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Perayaan Kemenangan -->
+    <div id="win-modal" class="fixed inset-0 bg-sky-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-2xl border-4 border-amber-400 text-center relative overflow-hidden">
+            <!-- Bintang Hiasan -->
+            <div class="text-4xl sm:text-5xl mb-1 animate-bounce">🌟🏆🌟</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-emerald-600 mb-1">
+                Hebat! Kamu Berhasil Menyusun Kereta Api!
+            </h2>
+            <p class="text-sm sm:text-base text-gray-600 font-medium mb-3">
+                Kereta api siap berangkat! Kamu pintar sekali!
+            </p>
+
+            <!-- Tampilan Gambar Utuh dengan Animasi -->
+            <div class="rounded-2xl overflow-hidden border-4 border-emerald-400 shadow-lg aspect-[5/2] w-full mb-4 bg-sky-100 train-celebrate">
+                <canvas id="win-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Statistik Permainan -->
+            <div class="flex justify-center gap-4 mb-5">
+                <div class="bg-amber-50 border-2 border-amber-200 px-4 py-2 rounded-2xl">
+                    <span class="block text-xs text-amber-700 font-bold">Total Langkah</span>
+                    <span id="win-moves" class="text-xl font-bold text-amber-600">10</span>
+                </div>
+                <div class="bg-sky-50 border-2 border-sky-200 px-4 py-2 rounded-2xl">
+                    <span class="block text-xs text-sky-700 font-bold">Waktu Selesai</span>
+                    <span id="win-time" class="text-xl font-bold text-sky-600">00:35</span>
+                </div>
+            </div>
+
+            <button onclick="resetGame()" class="btn-kid bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3.5 rounded-2xl font-bold text-lg sm:text-xl shadow-lg flex items-center gap-2 mx-auto">
+                <span>🔄</span>
+                <span>Main Lagi!</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KONFIGURASI UTAMA PUZZLE
+         * Grid: 5 kolom x 2 baris = 10 bagian
+         * Rasio Kanvas Master: 1250 x 500 piksel (masing-masing kotak 250 x 250 piksel)
+         */
+        const COLS = 5;
+        const ROWS = 2;
+        const TOTAL_PIECES = COLS * ROWS; // 10 bagian
+        const MASTER_WIDTH = 1250;
+        const MASTER_HEIGHT = 500;
+        const PIECE_W = MASTER_WIDTH / COLS;  // 250px
+        const PIECE_H = MASTER_HEIGHT / ROWS; // 250px
+
+        // State Permainan
+        let placedCount = 0;
+        let movesCount = 0;
+        let secondsElapsed = 0;
+        let timerInterval = null;
+        let gameStarted = false;
+        let showHint = true;
+        let soundEnabled = true;
+        let selectedPieceId = null; // Untuk mode tap-to-place (sentuh/klik)
+
+        // Kanvas Master tempat menggambar ilustrasi vektor kereta api
+        const masterCanvas = document.createElement('canvas');
+        masterCanvas.width = MASTER_WIDTH;
+        masterCanvas.height = MASTER_HEIGHT;
+        const masterCtx = masterCanvas.getContext('2d');
+
+        // Audio Context (Web Audio API tanpa file eksternal)
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.2) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Abaikan jika browser memblokir audio sebelum interaksi
+            }
+        }
+
+        function playPopSound() {
+            playTone(520, 'sine', 0.12, 0, 0.15);
+        }
+
+        function playSnapSound() {
+            playTone(587.33, 'triangle', 0.15, 0, 0.25);     // D5
+            playTone(880.00, 'triangle', 0.25, 0.08, 0.25);  // A5
+        }
+
+        function playWrongSound() {
+            playTone(220, 'sawtooth', 0.18, 0, 0.12);
+        }
+
+        function playWinMelody() {
+            // Melodi ceria + suara peluit kereta "Tuut-tuut!"
+            const notes = [
+                { f: 523.25, d: 0.15, t: 0.0 },  // C5
+                { f: 659.25, d: 0.15, t: 0.15 }, // E5
+                { f: 783.99, d: 0.15, t: 0.30 }, // G5
+                { f: 1046.50, d: 0.35, t: 0.45 },// C6
+                { f: 783.99, d: 0.15, t: 0.85 }, // G5
+                { f: 1046.50, d: 0.5, t: 1.0 }   // C6
+            ];
+            notes.forEach(n => playTone(n.f, 'triangle', n.d, n.t, 0.25));
+
+            // Peluit kereta api harmonis
+            setTimeout(() => {
+                playTone(587.33, 'sine', 0.45, 0, 0.18);
+                playTone(739.99, 'sine', 0.45, 0, 0.15);
+                playTone(587.33, 'sine', 0.7, 0.55, 0.18);
+                playTone(739.99, 'sine', 0.7, 0.55, 0.15);
+            }, 1400);
+        }
+
+        /**
+         * MENGGAMBAR ILUSTRASI KERETA API WARNA-WARNI YANG KAYA DETAIL
+         * Setiap sel (5x2) memiliki elemen visual unik agar anak mudah mengenali posisinya:
+         * Kolom 0 (Atas & Bawah): Stasiun Kecil "STASIUN CERIA", Pohon Apel, Jam Stasiun
+         * Kolom 1 (Atas & Bawah): Matahari Tersenyum, Lokomotif Merah-Kuning dengan Asap & Masinis
+         * Kolom 2 (Atas & Bawah): Pegunungan Hijau, Gerbong Penumpang Biru dengan Anak-anak Melambai
+         * Kolom 3 (Atas & Bawah): Awan Putih & Pelangi, Gerbong Penumpang Hijau-Oranye & Jembatan Sungai
+         * Kolom 4 (Atas & Bawah): Bukit & Terowongan Batu Tempat Kereta Melaju, Burung Terbang
+         */
+        function drawTrainIllustration(ctx) {
+            const W = MASTER_WIDTH;  // 1250
+            const H = MASTER_HEIGHT; // 500
+
+            // 1. LANGIT BIRU GRADASI CERAH
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
+            skyGrad.addColorStop(0, '#38BDF8');
+            skyGrad.addColorStop(0.6, '#BAE6FD');
+            skyGrad.addColorStop(1, '#F0F9FF');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. PELANGI DI SISI KANAN ATAS (Kolom 3 & 4)
+            const rainbowColors = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#8B5CF6'];
+            rainbowColors.forEach((color, idx) => {
+                ctx.beginPath();
+                ctx.arc(980, 260, 190 - idx * 10, Math.PI, 0, false);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 10;
+                ctx.stroke();
+            });
+
+            // 3. MATAHARI TERSENYUM CERIA (Kolom 1 Atas - x: 340, y: 85)
+            ctx.save();
+            ctx.translate(340, 85);
+            // Sinar matahari
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 12; i++) {
+                const angle = (i * Math.PI) / 6;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(angle) * 52, Math.sin(angle) * 52);
+                ctx.lineTo(Math.cos(angle) * 68, Math.sin(angle) * 68);
+                ctx.stroke();
+            }
+            // Lingkaran matahari
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.arc(0, 0, 44, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            // Mata & Senyum
+            ctx.fillStyle = '#78350F';
+            ctx.beginPath();
+            ctx.arc(-14, -8, 4.5, 0, Math.PI * 2);
+            ctx.arc(14, -8, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Pipi merona
+            ctx.fillStyle = '#FB7185';
+            ctx.beginPath();
+            ctx.arc(-22, 4, 6, 0, Math.PI * 2);
+            ctx.arc(22, 4, 6, 0, Math.PI * 2);
+            ctx.fill();
+            // Mulut senyum
+            ctx.beginPath();
+            ctx.arc(0, 4, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. AWAN PUTIH EMPUK DI BERBAGAI KOLOM
+            function drawCloud(cx, cy, scale) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.scale(scale, scale);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                ctx.arc(28, -8, 35, 0, Math.PI * 2);
+                ctx.arc(60, 0, 28, 0, Math.PI * 2);
+                ctx.arc(30, 12, 28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            drawCloud(140, 75, 0.95);
+            drawCloud(560, 70, 1.1);
+            drawCloud(830, 80, 0.85);
+            drawCloud(1110, 65, 0.9);
+
+            // Burung-burung kecil terbang (Kolom 4 Atas)
+            ctx.strokeStyle = '#1E3A8A';
+            ctx.lineWidth = 3;
+            [[1050, 110], [1085, 95], [1120, 120]].forEach(([bx, by]) => {
+                ctx.beginPath();
+                ctx.moveTo(bx - 12, by);
+                ctx.quadraticCurveTo(bx - 6, by - 10, bx, by);
+                ctx.quadraticCurveTo(bx + 6, by - 10, bx + 12, by);
+                ctx.stroke();
+            });
+
+            // 5. PEGUNUNGAN HIJAU & BIRU DI LATAR BELAKANG
+            // Gunung 1 (Kolom 1-2)
+            ctx.fillStyle = '#34D399';
+            ctx.beginPath();
+            ctx.moveTo(220, 360);
+            ctx.lineTo(430, 150);
+            ctx.lineTo(640, 360);
+            ctx.closePath();
+            ctx.fill();
+            // Puncak salju gunung 1
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(430, 150);
+            ctx.lineTo(392, 188);
+            ctx.lineTo(415, 182);
+            ctx.lineTo(430, 195);
+            ctx.lineTo(448, 180);
+            ctx.lineTo(468, 188);
+            ctx.closePath();
+            ctx.fill();
+
+            // Gunung 2 (Kolom 2-3)
+            ctx.fillStyle = '#10B981';
+            ctx.beginPath();
+            ctx.moveTo(520, 360);
+            ctx.lineTo(750, 140);
+            ctx.lineTo(980, 360);
+            ctx.closePath();
+            ctx.fill();
+            // Puncak salju gunung 2
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(750, 140);
+            ctx.lineTo(710, 178);
+            ctx.lineTo(732, 172);
+            ctx.lineTo(750, 185);
+            ctx.lineTo(770, 170);
+            ctx.lineTo(790, 178);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bukit Hijau Bergelombang
+            ctx.fillStyle = '#4ADE80';
+            ctx.beginPath();
+            ctx.moveTo(0, 360);
+            ctx.quadraticCurveTo(300, 270, 620, 350);
+            ctx.quadraticCurveTo(950, 280, 1250, 340);
+            ctx.lineTo(1250, 420);
+            ctx.lineTo(0, 420);
+            ctx.closePath();
+            ctx.fill();
+
+            // 6. STASIUN KECIL CERIA DI KIRI (Kolom 0 - x: 20..215)
+            // Bangunan stasiun
+            ctx.fillStyle = '#FEF3C7';
+            ctx.fillRect(25, 225, 165, 145);
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(25, 225, 165, 145);
+
+            // Atap merah stasiun
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.moveTo(12, 225);
+            ctx.lineTo(107, 165);
+            ctx.lineTo(203, 225);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#991B1B';
+            ctx.stroke();
+
+            // Papan Nama "STASIUN"
+            ctx.fillStyle = '#1D4ED8';
+            ctx.fillRect(45, 208, 125, 26);
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(45, 208, 125, 26);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 15px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('STASIUN CERIA', 107, 226);
+
+            // Jam Bulat di Atap Stasiun
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(107, 188, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(107, 188);
+            ctx.lineTo(107, 179);
+            ctx.moveTo(107, 188);
+            ctx.lineTo(114, 188);
+            ctx.stroke();
+
+            // Pintu & Jendela Stasiun
+            ctx.fillStyle = '#92400E';
+            ctx.fillRect(45, 285, 42, 85);
+            ctx.fillStyle = '#BAE6FD';
+            ctx.fillRect(105, 265, 65, 45);
+            ctx.strokeStyle = '#92400E';
+            ctx.strokeRect(105, 265, 65, 45);
+
+            // Pohon Apel di Sebelah Stasiun (x: 215)
+            ctx.fillStyle = '#78350F';
+            ctx.fillRect(208, 290, 16, 80);
+            ctx.fillStyle = '#16A34A';
+            ctx.beginPath();
+            ctx.arc(216, 270, 34, 0, Math.PI * 2);
+            ctx.arc(196, 285, 24, 0, Math.PI * 2);
+            ctx.arc(236, 285, 24, 0, Math.PI * 2);
+            ctx.fill();
+            // Buah apel merah
+            ctx.fillStyle = '#EF4444';
+            [[205, 265], [225, 275], [215, 252]].forEach(([ax, ay]) => {
+                ctx.beginPath();
+                ctx.arc(ax, ay, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 7. TANAH RUMPUT & SUNGAI KECIL DI BAWAH JEMBATAN (Kolom 3-4)
+            ctx.fillStyle = '#22C55E';
+            ctx.fillRect(0, 365, W, 135);
+
+            // Sungai biru di bawah jembatan (Kolom 3 - x: 780..980)
+            ctx.fillStyle = '#0EA5E9';
+            ctx.beginPath();
+            ctx.moveTo(810, 415);
+            ctx.lineTo(950, 415);
+            ctx.lineTo(1010, 500);
+            ctx.lineTo(760, 500);
+            ctx.closePath();
+            ctx.fill();
+            // Riak air sungai
+            ctx.strokeStyle = '#BAE6FD';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(830, 445); ctx.lineTo(910, 445);
+            ctx.moveTo(810, 475); ctx.lineTo(940, 475);
+            ctx.stroke();
+
+            // Jembatan Batu Lengkung (x: 780..980)
+            ctx.fillStyle = '#D97706';
+            ctx.fillRect(780, 395, 200, 30);
+            ctx.fillStyle = '#22C55E';
+            ctx.beginPath();
+            ctx.arc(880, 425, 55, Math.PI, 0, false);
+            ctx.fill();
+            ctx.fillStyle = '#0EA5E9';
+            ctx.beginPath();
+            ctx.arc(880, 425, 52, Math.PI, 0, false);
+            ctx.fill();
+
+            // 8. REL KERETA API (Bantalan Kayu & Besi Rel dari Kiri ke Kanan)
+            // Bantalan kayu
+            ctx.fillStyle = '#78350F';
+            for (let rx = 10; rx < W; rx += 28) {
+                ctx.fillRect(rx, 396, 16, 12);
+            }
+            // Batang besi rel
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(0, 392, W, 6);
+            ctx.fillStyle = '#CBD5E1';
+            ctx.fillRect(0, 392, W, 2);
+
+            // 9. TEROWONGAN BUKIT BATU DI KANAN (Kolom 4 - x: 1090..1250)
+            // Bagian belakang terowongan (gelap)
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.arc(1145, 392, 68, Math.PI, 0, false);
+            ctx.fill();
+
+            // 10. KERETA API PENUMPANG MODERN WARNA-WARNI (Menghadap ke Kanan menuju Terowongan)
+            // Posisi kereta: x = 255 sampai x = 1060 (Membentang indah melintasi Kolom 1, 2, 3, 4!)
+
+            // --- ASAP PUTIH BULAT DARI CEROBONG LOKOMOTIF (Kolom 3-4 Atas) ---
+            const smokePuffs = [
+                { x: 990, y: 195, r: 16 },
+                { x: 960, y: 168, r: 22 },
+                { x: 920, y: 145, r: 28 },
+                { x: 870, y: 130, r: 32 }
+            ];
+            smokePuffs.forEach(p => {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // Fungsi menggambar roda kereta
+            function drawWheel(wx, wy, radius) {
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(wx, wy, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#94A3B8';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath();
+                ctx.arc(wx, wy, radius * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(wx, wy, radius * 0.18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Sambungan antar gerbong (Couplers)
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(510, 345, 35, 12);
+            ctx.fillRect(775, 345, 35, 12);
+
+            // --- GERBONG 2 (BELAKANG - WARNA HIJAU & UNGU CERIA, Kolom 1-2: x 275..515) ---
+            ctx.fillStyle = '#10B981';
+            ctx.beginPath();
+            ctx.roundRect(275, 245, 240, 120, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#047857';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Strip kuning gerbong 2
+            ctx.fillStyle = '#FACC15';
+            ctx.fillRect(277, 322, 236, 16);
+            // Atap gerbong 2
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.roundRect(270, 235, 250, 16, 8);
+            ctx.fill();
+
+            // Jendela Gerbong 2 & Penumpang Anak Ceria
+            [300, 370, 440].forEach((jx, idx) => {
+                ctx.fillStyle = '#E0F2FE';
+                ctx.beginPath();
+                ctx.roundRect(jx, 260, 52, 48, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#065F46';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Wajah anak di jendela
+                ctx.fillStyle = idx === 1 ? '#FDE68A' : '#FED7AA';
+                ctx.beginPath();
+                ctx.arc(jx + 26, 288, 14, 0, Math.PI * 2);
+                ctx.fill();
+                // Rambut
+                ctx.fillStyle = idx === 0 ? '#78350F' : (idx === 1 ? '#1E293B' : '#B45309');
+                ctx.beginPath();
+                ctx.arc(jx + 26, 282, 14, Math.PI, 0);
+                ctx.fill();
+                // Mata & senyum
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(jx + 21, 288, 2, 0, Math.PI * 2);
+                ctx.arc(jx + 31, 288, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(jx + 26, 291, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+            });
+            drawWheel(325, 374, 20);
+            drawWheel(465, 374, 20);
+
+            // --- GERBONG 1 (TENGAH - WARNA BIRU & ORANYE, Kolom 2-3: x 540..780) ---
+            ctx.fillStyle = '#3B82F6';
+            ctx.beginPath();
+            ctx.roundRect(540, 245, 240, 120, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#1D4ED8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Strip oranye gerbong 1
+            ctx.fillStyle = '#FB923C';
+            ctx.fillRect(542, 322, 236, 16);
+            // Atap gerbong 1
+            ctx.fillStyle = '#2563EB';
+            ctx.beginPath();
+            ctx.roundRect(535, 235, 250, 16, 8);
+            ctx.fill();
+
+            // Jendela Gerbong 1
+            [565, 635, 705].forEach((jx, idx) => {
+                ctx.fillStyle = '#E0F2FE';
+                ctx.beginPath();
+                ctx.roundRect(jx, 260, 52, 48, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#1E40AF';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Penumpang ceria
+                ctx.fillStyle = '#FDBA74';
+                ctx.beginPath();
+                ctx.arc(jx + 26, 288, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = idx === 1 ? '#DC2626' : '#312E81';
+                ctx.beginPath();
+                ctx.arc(jx + 26, 281, 14, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(jx + 21, 288, 2, 0, Math.PI * 2);
+                ctx.arc(jx + 31, 288, 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            drawWheel(590, 374, 20);
+            drawWheel(730, 374, 20);
+
+            // --- LOKOMOTIF UTAMA (DEPAN - MERAH & KUNING GAGAH, Kolom 3-4: x 805..1065) ---
+            // Cerobong asap
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.moveTo(985, 255);
+            ctx.lineTo(978, 215);
+            ctx.lineTo(1012, 215);
+            ctx.lineTo(1005, 255);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#FACC15';
+            ctx.fillRect(975, 212, 40, 8);
+
+            // Kabin Masinis (Belakang Lokomotif)
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.roundRect(805, 215, 110, 150, 14);
+            ctx.fill();
+            ctx.strokeStyle = '#991B1B';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Atap Kabin Masinis
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.roundRect(798, 205, 124, 16, 8);
+            ctx.fill();
+
+            // Jendela Masinis & Pak Masinis Bertopi
+            ctx.fillStyle = '#E0F2FE';
+            ctx.beginPath();
+            ctx.roundRect(825, 232, 70, 56, 10);
+            ctx.fill();
+            ctx.strokeStyle = '#991B1B';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Kepala Pak Masinis
+            ctx.fillStyle = '#FDE68A';
+            ctx.beginPath();
+            ctx.arc(862, 266, 16, 0, Math.PI * 2);
+            ctx.fill();
+            // Topi Masinis Biru
+            ctx.fillStyle = '#1D4ED8';
+            ctx.fillRect(846, 247, 32, 10);
+            ctx.fillRect(846, 254, 40, 4);
+            // Mata & Kumis ramah
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.arc(867, 264, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#78350F';
+            ctx.fillRect(862, 271, 12, 4);
+
+            // Badan Mesin Lokomotif (Moncong Depan Aerodinamis)
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath();
+            ctx.moveTo(915, 250);
+            ctx.lineTo(1025, 250);
+            ctx.quadraticCurveTo(1065, 250, 1065, 310);
+            ctx.lineTo(1065, 365);
+            ctx.lineTo(915, 365);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#991B1B';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Garis Kuning Kilat di Lokomotif
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.moveTo(915, 315);
+            ctx.lineTo(1063, 315);
+            ctx.lineTo(1063, 335);
+            ctx.lineTo(915, 335);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lampu Depan Lokomotif Bersinar
+            ctx.fillStyle = '#FEF08A';
+            ctx.beginPath();
+            ctx.arc(1062, 285, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Sorotan cahaya lampu
+            const lightGrad = ctx.createLinearGradient(1070, 285, 1170, 285);
+            lightGrad.addColorStop(0, 'rgba(254, 240, 138, 0.7)');
+            lightGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = lightGrad;
+            ctx.beginPath();
+            ctx.moveTo(1070, 276);
+            ctx.lineTo(1165, 255);
+            ctx.lineTo(1165, 315);
+            ctx.lineTo(1070, 294);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bemper Depan (Cowcatcher)
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.moveTo(1055, 355);
+            ctx.lineTo(1082, 385);
+            ctx.lineTo(1055, 385);
+            ctx.closePath();
+            ctx.fill();
+
+            // Roda-roda Besar Lokomotif + Batang Penggerak
+            drawWheel(855, 370, 24);
+            drawWheel(945, 372, 22);
+            drawWheel(1015, 372, 22);
+            // Batang penghubung roda
+            ctx.fillStyle = '#E2E8F0';
+            ctx.fillRect(855, 368, 160, 7);
+
+            // 11. DINDING BUKIT TEROWONGAN DEPAN (Kolom 4 - Bingkai batu melengkung di atas terowongan)
+            ctx.fillStyle = '#16A34A';
+            ctx.beginPath();
+            ctx.moveTo(1085, 395);
+            ctx.quadraticCurveTo(1115, 250, 1250, 230);
+            ctx.lineTo(1250, 395);
+            ctx.lineTo(1208, 395);
+            ctx.arc(1145, 392, 65, 0, Math.PI, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // Susunan Batu Bata Lengkung Terowongan
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.arc(1145, 392, 68, Math.PI, 0, false);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 10;
+            ctx.setLineDash([16, 6]);
+            ctx.beginPath();
+            ctx.arc(1145, 392, 68, Math.PI, 0, false);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 12. BUNGA-BUNGA WARNA-WARNI DI RUMPUT DEPAN (Memberi petunjuk visual di baris bawah!)
+            const flowers = [
+                { x: 60, y: 445, c: '#F43F5E' },
+                { x: 180, y: 465, c: '#FACC15' },
+                { x: 340, y: 450, c: '#A855F7' },
+                { x: 520, y: 460, c: '#F43F5E' },
+                { x: 680, y: 445, c: '#FACC15' },
+                { x: 1050, y: 455, c: '#EC4899' },
+                { x: 1180, y: 440, c: '#FACC15' }
+            ];
+            flowers.forEach(fl => {
+                // Batang & daun
+                ctx.strokeStyle = '#15803D';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(fl.x, fl.y);
+                ctx.lineTo(fl.x, fl.y + 18);
+                ctx.stroke();
+                // Kelopak bunga
+                ctx.fillStyle = fl.c;
+                for (let a = 0; a < 5; a++) {
+                    const rad = (a * Math.PI * 2) / 5;
+                    ctx.beginPath();
+                    ctx.arc(fl.x + Math.cos(rad) * 6, fl.y + Math.sin(rad) * 6, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // Tengah bunga
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        /**
+         * INISIALISASI PAPAN & KEPINGAN PUZZLE
+         */
+        function setupCanvases() {
+            // Gambar ilustrasi master
+            drawTrainIllustration(masterCtx);
+
+            // Salin ke kanvas bayangan (hint)
+            const hintCanvas = document.getElementById('hint-canvas');
+            hintCanvas.width = MASTER_WIDTH;
+            hintCanvas.height = MASTER_HEIGHT;
+            hintCanvas.getContext('2d').drawImage(masterCanvas, 0, 0);
+
+            // Salin ke kanvas modal preview
+            const previewCanvas = document.getElementById('preview-canvas');
+            previewCanvas.width = MASTER_WIDTH;
+            previewCanvas.height = MASTER_HEIGHT;
+            previewCanvas.getContext('2d').drawImage(masterCanvas, 0, 0);
+
+            // Salin ke kanvas modal kemenangan
+            const winCanvas = document.getElementById('win-canvas');
+            winCanvas.width = MASTER_WIDTH;
+            winCanvas.height = MASTER_HEIGHT;
+            winCanvas.getContext('2d').drawImage(masterCanvas, 0, 0);
+        }
+
+        function createBoardAndPieces() {
+            const board = document.getElementById('puzzle-board');
+            const tray = document.getElementById('pieces-tray');
+
+            // Hapus slot lama (sisakan hint-canvas)
+            Array.from(board.querySelectorAll('.board-slot')).forEach(el => el.remove());
+            tray.innerHTML = '';
+
+            // 1. Buat 10 Slot Target (indeks 0..9)
+            for (let i = 0; i < TOTAL_PIECES; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot w-full h-full flex items-center justify-center';
+                slot.dataset.index = i;
+
+                // Nomor kecil samar sebagai panduan ekstra untuk anak kelas 2 SD
+                const numHint = document.createElement('span');
+                numHint.className = 'slot-number text-sky-400/60 font-bold text-lg sm:text-2xl pointer-events-none select-none';
+                numHint.textContent = i + 1;
+                slot.appendChild(numHint);
+
+                // Klik pada slot untuk mode Tap-to-Place
+                slot.addEventListener('click', () => handleSlotClick(i));
+                board.appendChild(slot);
+            }
+
+            // 2. Buat 10 Kepingan Gambar & Acak Urutannya
+            let indices = Array.from({ length: TOTAL_PIECES }, (_, i) => i);
+            indices = shuffleArray(indices);
+
+            indices.forEach(pieceIdx => {
+                const col = pieceIdx % COLS;
+                const row = Math.floor(pieceIdx / COLS);
+
+                const pieceWrapper = document.createElement('div');
+                pieceWrapper.className = 'puzzle-piece w-full aspect-square overflow-hidden';
+                pieceWrapper.dataset.pieceIndex = pieceIdx;
+                pieceWrapper.id = `piece-${pieceIdx}`;
+
+                const pCanvas = document.createElement('canvas');
+                pCanvas.width = PIECE_W;
+                pCanvas.height = PIECE_H;
+                pCanvas.className = 'w-full h-full block pointer-events-none';
+
+                const pCtx = pCanvas.getContext('2d');
+                pCtx.drawImage(
+                    masterCanvas,
+                    col * PIECE_W, row * PIECE_H, PIECE_W, PIECE_H,
+                    0, 0, PIECE_W, PIECE_H
+                );
+
+                pieceWrapper.appendChild(pCanvas);
+                setupPieceInteraction(pieceWrapper);
+                tray.appendChild(pieceWrapper);
+            });
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /**
+         * INTERAKSI DRAG-AND-DROP & TAP-TO-PLACE (RAMAH SENTUHAN & MOUSE)
+         */
+        let activeDragPiece = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let isDraggingMoved = false;
+
+        function setupPieceInteraction(pieceEl) {
+            pieceEl.addEventListener('pointerdown', (e) => {
+                if (pieceEl.dataset.placed === 'true') return;
+                e.preventDefault();
+                initAudio();
+                startTimerIfNeeded();
+
+                const rect = pieceEl.getBoundingClientRect();
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                dragOffsetX = e.clientX - rect.left;
+                dragOffsetY = e.clientY - rect.top;
+                isDraggingMoved = false;
+                activeDragPiece = pieceEl;
+
+                // Simpan ukuran asli saat didrag
+                pieceEl.dataset.origWidth = rect.width;
+                pieceEl.dataset.origHeight = rect.height;
+
+                pieceEl.setPointerCapture(e.pointerId);
+            });
+
+            pieceEl.addEventListener('pointermove', (e) => {
+                if (activeDragPiece !== pieceEl) return;
+                const dx = Math.abs(e.clientX - dragStartX);
+                const dy = Math.abs(e.clientY - dragStartY);
+
+                // Mulai drag jika digeser lebih dari 6px
+                if (dx > 6 || dy > 6) {
+                    if (!isDraggingMoved) {
+                        isDraggingMoved = true;
+                        clearSelection();
+                        pieceEl.classList.add('dragging');
+                        pieceEl.style.width = pieceEl.dataset.origWidth + 'px';
+                        pieceEl.style.height = pieceEl.dataset.origHeight + 'px';
+                    }
+
+                    pieceEl.style.left = (e.clientX - dragOffsetX) + 'px';
+                    pieceEl.style.top = (e.clientY - dragOffsetY) + 'px';
+
+                    highlightClosestSlot(e.clientX, e.clientY);
+                }
+            });
+
+            pieceEl.addEventListener('pointerup', (e) => {
+                if (activeDragPiece !== pieceEl) return;
+                pieceEl.releasePointerCapture(e.pointerId);
+
+                if (isDraggingMoved) {
+                    // Selesai Drag-and-Drop
+                    pieceEl.classList.remove('dragging');
+                    pieceEl.style.left = '';
+                    pieceEl.style.top = '';
+                    pieceEl.style.width = '';
+                    pieceEl.style.height = '';
+                    clearSlotHighlights();
+
+                    const targetSlotIndex = getSlotUnderPoint(e.clientX, e.clientY);
+                    if (targetSlotIndex !== null) {
+                        attemptPlacePiece(parseInt(pieceEl.dataset.pieceIndex), targetSlotIndex);
+                    }
+                } else {
+                    // Anggap sebagai Tap / Klik untuk mode Tap-to-Place
+                    handlePieceTap(pieceEl);
+                }
+
+                activeDragPiece = null;
+                isDraggingMoved = false;
+            });
+        }
+
+        function handlePieceTap(pieceEl) {
+            const idx = parseInt(pieceEl.dataset.pieceIndex);
+            if (selectedPieceId === idx) {
+                clearSelection();
+                playPopSound();
+            } else {
+                clearSelection();
+                selectedPieceId = idx;
+                pieceEl.classList.add('selected');
+                playPopSound();
+            }
+        }
+
+        function handleSlotClick(slotIndex) {
+            if (selectedPieceId === null) return;
+            initAudio();
+            startTimerIfNeeded();
+            attemptPlacePiece(selectedPieceId, slotIndex);
+        }
+
+        function clearSelection() {
+            selectedPieceId = null;
+            document.querySelectorAll('.puzzle-piece.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+        }
+
+        function getSlotUnderPoint(clientX, clientY) {
+            const slots = document.querySelectorAll('.board-slot');
+            for (const slot of slots) {
+                const rect = slot.getBoundingClientRect();
+                // Toleransi margin 12px agar anak mudah menempelkan (efek magnetik)
+                const margin = 12;
+                if (
+                    clientX >= rect.left - margin &&
+                    clientX <= rect.right + margin &&
+                    clientY >= rect.top - margin &&
+                    clientY <= rect.bottom + margin
+                ) {
+                    return parseInt(slot.dataset.index);
+                }
+            }
+            return null;
+        }
+
+        function highlightClosestSlot(clientX, clientY) {
+            clearSlotHighlights();
+            const idx = getSlotUnderPoint(clientX, clientY);
+            if (idx !== null) {
+                const slot = document.querySelector(`.board-slot[data-index="${idx}"]`);
+                if (slot && !slot.classList.contains('solved')) {
+                    slot.classList.add('highlight');
+                }
+            }
+        }
+
+        function clearSlotHighlights() {
+            document.querySelectorAll('.board-slot.highlight').forEach(el => {
+                el.classList.remove('highlight');
+            });
+        }
+
+        /**
+         * LOGIKA PENEMPATAN & VALIDASI KEPINGAN
+         */
+        function attemptPlacePiece(pieceIndex, targetSlotIndex) {
+            movesCount++;
+            document.getElementById('moves-text').textContent = movesCount;
+
+            const slot = document.querySelector(`.board-slot[data-index="${targetSlotIndex}"]`);
+            if (!slot || slot.classList.contains('solved')) {
+                clearSelection();
+                return;
+            }
+
+            if (pieceIndex === targetSlotIndex) {
+                // COCOK! Tempelkan secara magnetik
+                const pieceEl = document.getElementById(`piece-${pieceIndex}`);
+                pieceEl.dataset.placed = 'true';
+                pieceEl.classList.remove('selected', 'puzzle-piece');
+                pieceEl.classList.add('w-full', 'h-full', 'snap-anim');
+                pieceEl.style.borderRadius = '0px';
+                pieceEl.style.boxShadow = 'none';
+
+                // Kosongkan angka panduan di slot lalu masukkan gambar
+                slot.innerHTML = '';
+                slot.classList.add('solved');
+                slot.appendChild(pieceEl);
+
+                clearSelection();
+                playSnapSound();
+
+                placedCount++;
+                updateHUD();
+
+                if (placedCount === TOTAL_PIECES) {
+                    handleGameWin();
+                }
+            } else {
+                // BELUM TEPAT: Beri getaran lembut & suara umpan balik
+                playWrongSound();
+                slot.classList.add('bg-rose-200/80');
+                setTimeout(() => slot.classList.remove('bg-rose-200/80'), 300);
+                clearSelection();
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('progress-text').textContent = `${placedCount} / ${TOTAL_PIECES}`;
+            const remaining = TOTAL_PIECES - placedCount;
+            document.getElementById('remaining-badge').textContent =
+                remaining > 0 ? `Sisa ${remaining} keping` : 'Semua terpasang! 🎉';
+        }
+
+        /**
+         * TIMER PERMAINAN
+         */
+        function startTimerIfNeeded() {
+            if (gameStarted) return;
+            gameStarted = true;
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                document.getElementById('timer-text').textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function formatTime(totalSec) {
+            const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+            const s = (totalSec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        /**
+         * KONTROL FITUR (BAYANGAN, SUARA, PREVIEW, RESET, KEMENANGAN)
+         */
+        function toggleHint() {
+            showHint = !showHint;
+            const hintCanvas = document.getElementById('hint-canvas');
+            const hintLabel = document.getElementById('hint-label');
+            const btnHint = document.getElementById('btn-hint');
+
+            if (showHint) {
+                hintCanvas.classList.remove('opacity-0');
+                hintCanvas.classList.add('opacity-30');
+                hintLabel.textContent = 'Bayangan: Aktif';
+                btnHint.classList.replace('bg-gray-400', 'bg-purple-500');
+            } else {
+                hintCanvas.classList.remove('opacity-30');
+                hintCanvas.classList.add('opacity-0');
+                hintLabel.textContent = 'Bayangan: Mati';
+                btnHint.classList.replace('bg-purple-500', 'bg-gray-400');
+            }
+            playPopSound();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playPopSound();
+        }
+
+        function openPreviewModal() {
+            playPopSound();
+            const modal = document.getElementById('preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePreviewModal() {
+            playPopSound();
+            const modal = document.getElementById('preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleGameWin() {
+            stopTimer();
+            playWinMelody();
+            launchConfetti();
+
+            document.getElementById('win-moves').textContent = movesCount;
+            document.getElementById('win-time').textContent = formatTime(secondsElapsed);
+
+            setTimeout(() => {
+                const winModal = document.getElementById('win-modal');
+                winModal.classList.remove('hidden');
+                winModal.classList.add('flex');
+            }, 650);
+        }
+
+        function launchConfetti() {
+            const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
+            for (let i = 0; i < 65; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti rounded-sm';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.width = (Math.random() * 10 + 7) + 'px';
+                conf.style.height = (Math.random() * 10 + 7) + 'px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.animationDelay = (Math.random() * 0.6) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4500);
+            }
+        }
+
+        function resetGame() {
+            stopTimer();
+            placedCount = 0;
+            movesCount = 0;
+            secondsElapsed = 0;
+            gameStarted = false;
+            selectedPieceId = null;
+
+            document.getElementById('moves-text').textContent = '0';
+            document.getElementById('timer-text').textContent = '00:00';
+            updateHUD();
+
+            const winModal = document.getElementById('win-modal');
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+
+            createBoardAndPieces();
+            playPopSound();
+        }
+
+        // Jalankan saat halaman selesai dimuat
+        window.onload = function () {
+            setupCanvases();
+            createBoardAndPieces();
+            updateHUD();
+        };
+    </script>
+</body>
+</html>
