@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Puzzle Dunia Hewan - Game Anak SD Kelas 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(180deg, #DCFCE7 0%, #FEF9C3 55%, #FFEDD5 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Tombol 3D ceria bergaya mainan anak */
+        .btn-kid {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-kid:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        /* Bingkai papan puzzle alam ceria */
+        .nature-frame {
+            background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
+            padding: 10px;
+            border-radius: 26px;
+            border: 4px solid #FACC15;
+            box-shadow: 0 14px 28px rgba(21, 128, 61, 0.22), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+            position: relative;
+        }
+
+        /* Slot target pada papan puzzle */
+        .board-slot {
+            position: relative;
+            border: 2px dashed rgba(21, 128, 61, 0.45);
+            background-color: rgba(255, 255, 255, 0.48);
+            transition: background-color 0.2s, transform 0.15s;
+            overflow: hidden;
+        }
+        .board-slot.highlight {
+            background-color: rgba(254, 240, 138, 0.88);
+            border: 3px solid #EAB308;
+            transform: scale(0.97);
+            z-index: 10;
+        }
+        .board-slot.solved {
+            border: none;
+            background-color: transparent;
+        }
+
+        /* Kepingan puzzle */
+        .puzzle-piece {
+            cursor: grab;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2), inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+            touch-action: none;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
+        }
+        .puzzle-piece:active {
+            cursor: grabbing;
+        }
+        .puzzle-piece.selected {
+            outline: 4px solid #F59E0B;
+            transform: scale(1.07);
+            z-index: 30;
+            box-shadow: 0 12px 22px rgba(245, 158, 11, 0.55);
+        }
+        .puzzle-piece.dragging {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transform: scale(1.07) rotate(2deg);
+            box-shadow: 0 18px 30px rgba(0, 0, 0, 0.35);
+            transition: none;
+        }
+
+        /* Animasi kilau saat kepingan cocok */
+        @keyframes popSnap {
+            0% { transform: scale(1.16); filter: brightness(1.25); }
+            50% { transform: scale(0.96); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .snap-anim {
+            animation: popSnap 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Animasi konfeti kemenangan */
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti {
+            position: fixed;
+            top: -20px;
+            z-index: 100;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+
+        /* Animasi berdenyut lembut saat menang */
+        @keyframes gentleCelebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.025); }
+        }
+        .celebrate-glow {
+            animation: gentleCelebrate 1.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen p-2 sm:p-3.5">
+
+    <!-- Header Utama & Pilihan Tema Hewan -->
+    <header class="max-w-6xl w-full mx-auto bg-white/95 backdrop-blur-md rounded-3xl p-2.5 sm:p-3.5 shadow-lg border-4 border-emerald-300 flex flex-col gap-2.5 mb-2">
+        
+        <!-- Baris Atas Header: Judul, Pilihan Ukuran, dan Status -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Judul -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 bg-amber-400 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shadow-inner border-2 border-amber-500">
+                    🦁
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-bold text-emerald-900 leading-tight">
+                        Puzzle Dunia Hewan
+                    </h1>
+                    <p class="text-xs sm:text-sm text-amber-700 font-semibold">
+                        Susun gambar hewan lucu! (SD Kelas 2)
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilihan Ukuran Kepingan -->
+            <div class="flex items-center gap-1.5 bg-amber-50 p-1.5 rounded-2xl border-2 border-amber-300">
+                <span class="text-xs font-bold text-amber-900 px-1 hidden lg:inline">Ukuran:</span>
+                <button id="lvl-10" onclick="changeDifficulty(5, 2)" class="btn-kid px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 border-2 border-amber-500">
+                    10 Keping (5×2)
+                </button>
+                <button id="lvl-12" onclick="changeDifficulty(4, 3)" class="btn-kid px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 border-2 border-emerald-200 hover:bg-emerald-50">
+                    12 Keping (4×3)
+                </button>
+                <button id="lvl-16" onclick="changeDifficulty(4, 4)" class="btn-kid px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 border-2 border-emerald-200 hover:bg-emerald-50">
+                    16 Keping (4×4)
+                </button>
+            </div>
+
+            <!-- Penghitung Progres & Waktu -->
+            <div class="flex items-center gap-2.5 bg-emerald-50 px-3 py-1.5 rounded-2xl border-2 border-emerald-200">
+                <div class="text-center">
+                    <span class="block text-[10px] sm:text-[11px] font-bold text-emerald-700 uppercase">Terpasang</span>
+                    <span id="progress-text" class="text-sm sm:text-lg font-bold text-emerald-600">0 / 10</span>
+                </div>
+                <div class="h-6 w-0.5 bg-emerald-200"></div>
+                <div class="text-center">
+                    <span class="block text-[10px] sm:text-[11px] font-bold text-emerald-700 uppercase">Waktu</span>
+                    <span id="timer-text" class="text-sm sm:text-lg font-bold text-amber-700">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Baris Kedua Header: Pilihan 4 Tema Hewan Lucu -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t-2 border-emerald-100">
+            <button id="theme-elephant" onclick="changeTheme('elephant')" class="btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-500 text-white border-2 border-emerald-600 flex items-center justify-center gap-1.5">
+                <span class="text-base sm:text-lg">🐘</span>
+                <span class="truncate">Gajah Ceria</span>
+            </button>
+            <button id="theme-lion" onclick="changeTheme('lion')" class="btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-950 border-2 border-amber-200 hover:bg-amber-100 flex items-center justify-center gap-1.5">
+                <span class="text-base sm:text-lg">🦁</span>
+                <span class="truncate">Singa Rimba</span>
+            </button>
+            <button id="theme-savanna" onclick="changeTheme('savanna')" class="btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-950 border-2 border-amber-200 hover:bg-amber-100 flex items-center justify-center gap-1.5">
+                <span class="text-base sm:text-lg">🦒</span>
+                <span class="truncate">Jerapah & Zebra</span>
+            </button>
+            <button id="theme-ocean" onclick="changeTheme('ocean')" class="btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-950 border-2 border-amber-200 hover:bg-amber-100 flex items-center justify-center gap-1.5">
+                <span class="text-base sm:text-lg">🐬</span>
+                <span class="truncate">Kura & Lumba</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Bilah Petunjuk & Tombol Bantuan -->
+    <div class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="bg-white/90 border-2 border-amber-300 text-amber-950 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-sm flex-1 min-w-[250px]">
+            💡 <b>Cara Bermain:</b> Geser potongan ke kotak papan, atau <b>ketuk potongan</b> lalu <b>ketuk kotak tujuannya</b>!
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button id="btn-hint" onclick="toggleHint()" class="btn-kid bg-purple-500 hover:bg-purple-600 text-white px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                <span>👻</span>
+                <span id="hint-label">Bayangan: Nyala</span>
+            </button>
+
+            <button onclick="openPreviewModal()" class="btn-kid bg-amber-400 hover:bg-amber-500 text-amber-950 px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                <span>🖼️</span>
+                <span>Intip Gambar</span>
+            </button>
+
+            <button onclick="toggleSound()" class="btn-kid bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1" title="Suara">
+                <span id="sound-icon">🔊</span>
+            </button>
+
+            <button onclick="resetGame()" class="btn-kid bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 sm:py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                <span>🔄</span>
+                <span>Acak Ulang</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Area Utama Game: Papan Puzzle & Baki Kepingan -->
+    <main class="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center gap-3">
+        
+        <!-- Papan Puzzle Utama (Rasio 8:5) -->
+        <section class="w-full max-w-4xl mx-auto">
+            <div class="nature-frame w-full">
+                <!-- Dekorasi Sudut -->
+                <span class="absolute -top-3.5 -left-3 text-2xl sm:text-3xl drop-shadow">🌻</span>
+                <span class="absolute -top-3.5 -right-3 text-2xl sm:text-3xl drop-shadow">🦋</span>
+                <span class="absolute -bottom-3.5 -left-3 text-2xl sm:text-3xl drop-shadow">🌿</span>
+                <span class="absolute -bottom-3.5 -right-3 text-2xl sm:text-3xl drop-shadow">🐾</span>
+
+                <!-- Kontainer Grid Papan -->
+                <div id="puzzle-board" class="relative w-full aspect-[8/5] bg-amber-50 rounded-2xl overflow-hidden grid border-4 border-white shadow-inner">
+                    <canvas id="hint-canvas" class="absolute inset-0 w-full h-full opacity-30 pointer-events-none transition-opacity duration-300"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Wadah Kepingan Acak di Bawah Papan -->
+        <section class="w-full max-w-4xl mx-auto bg-white/92 backdrop-blur-md p-2.5 sm:p-3.5 rounded-3xl shadow-xl border-4 border-amber-300">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <h2 id="tray-title" class="text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1.5">
+                    <span>🧩</span>
+                    <span>Kepingan Gambar Gajah Ceria di Sabana:</span>
+                </h2>
+                <span id="remaining-badge" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full border border-emerald-300">
+                    Sisa 10 keping
+                </span>
+            </div>
+
+            <!-- Grid Kepingan Acak -->
+            <div id="pieces-tray" class="grid grid-cols-5 gap-2 sm:gap-3 min-h-[105px] sm:min-h-[140px] p-2 bg-amber-50/80 rounded-2xl border-2 border-dashed border-amber-300 items-center justify-items-center">
+                <!-- Kepingan puzzle di-render oleh JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Intip Gambar Utuh -->
+    <div id="preview-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="closePreviewModal()">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 max-w-3xl w-full shadow-2xl border-4 border-amber-400 text-center" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h2 id="preview-title" class="text-lg sm:text-2xl font-bold text-emerald-900 flex items-center gap-2">
+                    🖼️ Gambar Gajah Ceria di Sabana
+                </h2>
+                <button onclick="closePreviewModal()" class="btn-kid bg-rose-500 hover:bg-rose-600 text-white w-10 h-10 rounded-2xl font-bold text-lg flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            <div class="rounded-2xl overflow-hidden border-4 border-emerald-300 shadow-lg aspect-[8/5] w-full bg-sky-100">
+                <canvas id="preview-canvas" class="w-full h-full block"></canvas>
+            </div>
+            <div class="mt-4">
+                <button onclick="closePreviewModal()" class="btn-kid bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2.5 rounded-2xl font-bold text-base">
+                    Lanjut Menyusun Puzzle! 👍
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Perayaan Kemenangan -->
+    <div id="win-modal" class="fixed inset-0 bg-emerald-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-5 sm:p-7 max-w-2xl w-full shadow-2xl border-4 border-amber-400 text-center relative overflow-hidden">
+            <div class="text-4xl sm:text-5xl mb-1 animate-bounce">🎉🐾🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-emerald-600 mb-1">
+                Hebat Sekali! Puzzle Hewan Selesai!
+            </h2>
+            <p id="win-subtitle" class="text-sm sm:text-base text-gray-700 font-semibold mb-3">
+                Kamu berhasil menyusun gambar Gajah Ceria di Sabana dengan sempurna!
+            </p>
+
+            <!-- Tampilan Gambar Utuh -->
+            <div class="rounded-2xl overflow-hidden border-4 border-amber-400 shadow-xl aspect-[8/5] w-full max-w-md mx-auto mb-4 bg-sky-100 celebrate-glow">
+                <canvas id="win-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Statistik Permainan -->
+            <div class="flex justify-center gap-4 mb-5">
+                <div class="bg-amber-50 border-2 border-amber-300 px-4 py-2 rounded-2xl">
+                    <span class="block text-xs text-amber-800 font-bold">Ukuran Puzzle</span>
+                    <span id="win-pieces" class="text-lg sm:text-xl font-bold text-amber-600">10 Keping</span>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-300 px-4 py-2 rounded-2xl">
+                    <span class="block text-xs text-emerald-800 font-bold">Waktu Selesai</span>
+                    <span id="win-time" class="text-lg sm:text-xl font-bold text-emerald-600">00:25</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="resetGame()" class="btn-kid bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-2xl font-bold text-base sm:text-lg shadow-lg flex items-center gap-2">
+                    <span>🔄</span>
+                    <span>Main Lagi</span>
+                </button>
+                <button onclick="nextAnimalTheme()" class="btn-kid bg-amber-400 hover:bg-amber-500 text-amber-950 px-6 py-3 rounded-2xl font-bold text-base sm:text-lg shadow-lg flex items-center gap-2">
+                    <span>🐾</span>
+                    <span>Ganti Hewan Berikutnya!</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KONFIGURASI DIMENSI MASTER KANVAS (RASIO 8:5 -> 1200 x 750)
+         */
+        const MASTER_WIDTH = 1200;
+        const MASTER_HEIGHT = 750;
+
+        // Daftar Tema Hewan
+        const ANIMAL_THEMES = {
+            elephant: {
+                id: 'elephant',
+                title: 'Gajah Ceria di Sabana',
+                emoji: '🐘',
+                next: 'lion'
+            },
+            lion: {
+                id: 'lion',
+                title: 'Singa Raja Rimba',
+                emoji: '🦁',
+                next: 'savanna'
+            },
+            savanna: {
+                id: 'savanna',
+                title: 'Jerapah & Zebra',
+                emoji: '🦒',
+                next: 'ocean'
+            },
+            ocean: {
+                id: 'ocean',
+                title: 'Kura-Kura & Lumba-Lumba',
+                emoji: '🐬',
+                next: 'elephant'
+            }
+        };
+
+        // State Pengaturan Permainan
+        let currentTheme = 'elephant';
+        let cols = 5;
+        let rows = 2;
+        let totalPieces = cols * rows;
+
+        let placedCount = 0;
+        let secondsElapsed = 0;
+        let timerInterval = null;
+        let gameStarted = false;
+        let showHint = true;
+        let soundEnabled = true;
+        let selectedPieceId = null;
+
+        // Kanvas Master tempat menggambar ilustrasi hewan
+        const masterCanvas = document.createElement('canvas');
+        masterCanvas.width = MASTER_WIDTH;
+        masterCanvas.height = MASTER_HEIGHT;
+        const masterCtx = masterCanvas.getContext('2d');
+
+        /**
+         * SISTEM EFEK SUARA CERIA (WEB AUDIO API TANPA FILE EKSTERNAL)
+         */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.22) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Abaikan jika browser belum mengizinkan audio sebelum klik pertama
+            }
+        }
+
+        function playClickSound() {
+            playTone(560, 'sine', 0.11, 0, 0.16);
+        }
+
+        function playSnapSound() {
+            playTone(587.33, 'triangle', 0.14, 0, 0.25);     // D5
+            playTone(880.00, 'triangle', 0.24, 0.08, 0.25);  // A5
+        }
+
+        function playWrongSound() {
+            playTone(210, 'sawtooth', 0.16, 0, 0.12);
+        }
+
+        function playWinMelody() {
+            const notes = [
+                { f: 523.25, d: 0.14, t: 0.00 }, // C5
+                { f: 659.25, d: 0.14, t: 0.14 }, // E5
+                { f: 783.99, d: 0.14, t: 0.28 }, // G5
+                { f: 1046.50, d: 0.35, t: 0.42 },// C6
+                { f: 783.99, d: 0.14, t: 0.82 }, // G5
+                { f: 1046.50, d: 0.55, t: 0.98 } // C6
+            ];
+            notes.forEach(n => playTone(n.f, 'triangle', n.d, n.t, 0.26));
+        }
+
+        /**
+         * =========================================================================
+         * FUNGSI PEMBANTU ILUSTRASI UMUM
+         * =========================================================================
+         */
+        function drawSun(ctx, x, y, radius = 48) {
+            ctx.save();
+            ctx.translate(x, y);
+            // Sinar matahari
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 12; i++) {
+                const a = (i * Math.PI) / 6;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * (radius + 10), Math.sin(a) * (radius + 10));
+                ctx.lineTo(Math.cos(a) * (radius + 26), Math.sin(a) * (radius + 26));
+                ctx.stroke();
+            }
+            // Lingkaran matahari
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Wajah matahari tersenyum
+            ctx.fillStyle = '#78350F';
+            ctx.beginPath();
+            ctx.arc(-14, -8, 4.5, 0, Math.PI * 2);
+            ctx.arc(14, -8, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FB7185';
+            ctx.beginPath();
+            ctx.arc(-22, 4, 6, 0, Math.PI * 2);
+            ctx.arc(22, 4, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, 4, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawCloud(ctx, cx, cy, scale = 1) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 28, 0, Math.PI * 2);
+            ctx.arc(28, -10, 35, 0, Math.PI * 2);
+            ctx.arc(60, -2, 28, 0, Math.PI * 2);
+            ctx.arc(32, 12, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawButterfly(ctx, bx, by, wingColor1, wingColor2, scale = 1) {
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.scale(scale, scale);
+
+            // Sayap kiri & kanan atas
+            ctx.fillStyle = wingColor1;
+            ctx.beginPath();
+            ctx.ellipse(-12, -8, 14, 10, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(12, -8, 14, 10, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sayap kiri & kanan bawah
+            ctx.fillStyle = wingColor2;
+            ctx.beginPath();
+            ctx.ellipse(-10, 8, 10, 8, 0.4, 0, Math.PI * 2);
+            ctx.ellipse(10, 8, 10, 8, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Badan kupu-kupu
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.roundRect(-3, -14, 6, 28, 3);
+            ctx.fill();
+
+            // Antena
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-2, -14); ctx.quadraticCurveTo(-8, -24, -12, -22);
+            ctx.moveTo(2, -14); ctx.quadraticCurveTo(8, -24, 12, -22);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawFlower(ctx, fx, fy, petalColor, scale = 1) {
+            ctx.save();
+            ctx.translate(fx, fy);
+            ctx.scale(scale, scale);
+
+            // Batang & daun
+            ctx.strokeStyle = '#15803D';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, 26);
+            ctx.stroke();
+
+            ctx.fillStyle = '#22C55E';
+            ctx.beginPath();
+            ctx.ellipse(8, 15, 8, 4, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kelopak bunga
+            ctx.fillStyle = petalColor;
+            for (let i = 0; i < 5; i++) {
+                const a = (i * Math.PI * 2) / 5;
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * 8, Math.sin(a) * 8, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Tengah bunga
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /**
+         * =========================================================================
+         * TEMA 1: GAJAH CERIA DI SABANA
+         * =========================================================================
+         */
+        function drawElephantScene(ctx) {
+            const W = MASTER_WIDTH;
+            const H = MASTER_HEIGHT;
+
+            // Langit cerah sabana
+            const sky = ctx.createLinearGradient(0, 0, 0, 480);
+            sky.addColorStop(0, '#38BDF8');
+            sky.addColorStop(0.65, '#BAE6FD');
+            sky.addColorStop(1, '#FEF9C3');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, 480);
+
+            // Matahari & Awan
+            drawSun(ctx, 165, 115, 50);
+            drawCloud(ctx, 360, 100, 1.05);
+            drawCloud(ctx, 730, 85, 0.95);
+            drawCloud(ctx, 980, 130, 0.85);
+
+            // Burung-burung kecil terbang
+            ctx.strokeStyle = '#0369A1';
+            ctx.lineWidth = 3;
+            [[540, 130], [580, 112], [620, 138]].forEach(([bx, by]) => {
+                ctx.beginPath();
+                ctx.moveTo(bx - 12, by);
+                ctx.quadraticCurveTo(bx - 6, by - 10, bx, by);
+                ctx.quadraticCurveTo(bx + 6, by - 10, bx + 12, by);
+                ctx.stroke();
+            });
+
+            // Perbukitan sabana jauh
+            ctx.fillStyle = '#BEF264';
+            ctx.beginPath();
+            ctx.moveTo(0, 460);
+            ctx.quadraticCurveTo(320, 350, 680, 445);
+            ctx.quadraticCurveTo(960, 365, 1200, 440);
+            ctx.lineTo(1200, 540);
+            ctx.lineTo(0, 540);
+            ctx.closePath();
+            ctx.fill();
+
+            // Padang rumput sabana depan
+            const grass = ctx.createLinearGradient(0, 455, 0, H);
+            grass.addColorStop(0, '#84CC16');
+            grass.addColorStop(0.5, '#65A30D');
+            grass.addColorStop(1, '#4D7C0F');
+            ctx.fillStyle = grass;
+            ctx.fillRect(0, 455, W, H - 455);
+
+            // Pohon Akasia Khas Sabana di Kiri & Kanan
+            function drawAcaciaTree(tx, ty, scale) {
+                ctx.save();
+                ctx.translate(tx, ty);
+                ctx.scale(scale, scale);
+
+                // Batang cokelat bercabang
+                ctx.strokeStyle = '#78350F';
+                ctx.lineCap = 'round';
+                ctx.lineWidth = 18;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(0, -130);
+                ctx.stroke();
+
+                ctx.lineWidth = 11;
+                ctx.beginPath();
+                ctx.moveTo(0, -90); ctx.lineTo(-55, -155);
+                ctx.moveTo(0, -95); ctx.lineTo(55, -155);
+                ctx.stroke();
+
+                // Tajuk daun datar lebar khas akasia
+                ctx.fillStyle = '#15803D';
+                ctx.beginPath();
+                ctx.ellipse(0, -165, 125, 36, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath();
+                ctx.ellipse(-35, -175, 75, 26, 0, 0, Math.PI * 2);
+                ctx.ellipse(38, -173, 72, 25, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            drawAcaciaTree(175, 495, 1.15);
+            drawAcaciaTree(1025, 485, 0.95);
+
+            // Semak-semak hijau di samping
+            ctx.fillStyle = '#16A34A';
+            ctx.beginPath();
+            ctx.arc(85, 515, 38, Math.PI, 0);
+            ctx.arc(135, 515, 48, Math.PI, 0);
+            ctx.arc(1070, 515, 44, Math.PI, 0);
+            ctx.arc(1120, 515, 34, Math.PI, 0);
+            ctx.fill();
+
+            // --- KARAKTER UTAMA: GAJAH ABU-ABU LUCU TERSENYUM (DI TENGAH) ---
+            ctx.save();
+            ctx.translate(600, 445);
+
+            // Bayangan gajah di rumput
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 175, 175, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ekor kecil di kiri
+            ctx.strokeStyle = '#64748B';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-135, 25);
+            ctx.quadraticCurveTo(-185, 10, -175, 65);
+            ctx.stroke();
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.ellipse(-175, 72, 9, 14, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kaki-kaki gajah gemuk
+            const legPositions = [-105, -45, 35, 95];
+            legPositions.forEach((lx, idx) => {
+                ctx.fillStyle = idx % 2 === 0 ? '#64748B' : '#94A3B8';
+                ctx.beginPath();
+                ctx.roundRect(lx - 24, 55, 48, 115, 18);
+                ctx.fill();
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Kuku kaki putih lucu
+                ctx.fillStyle = '#F8FAFC';
+                [-12, 0, 12].forEach(nx => {
+                    ctx.beginPath();
+                    ctx.arc(lx + nx, 165, 6, Math.PI, 0);
+                    ctx.fill();
+                });
+            });
+
+            // Badan gajah bulat besar
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath();
+            ctx.ellipse(-15, 25, 135, 105, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Telinga Kiri (di belakang kepala)
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath();
+            ctx.ellipse(35, -75, 65, 82, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            // Bagian dalam telinga merah muda lembut
+            ctx.fillStyle = '#FDA4AF';
+            ctx.beginPath();
+            ctx.ellipse(38, -75, 42, 56, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kepala gajah bulat ceria
+            ctx.fillStyle = '#CBD5E1';
+            ctx.beginPath();
+            ctx.arc(105, -65, 82, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Telinga Kanan Besar (di samping kepala)
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath();
+            ctx.ellipse(25, -55, 62, 85, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = '#FDA4AF';
+            ctx.beginPath();
+            ctx.ellipse(28, -55, 40, 58, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Belalai gajah melengkung ceria ke atas menyemprotkan hati/air kecil
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 38;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(155, -45);
+            ctx.bezierCurveTo(225, -35, 245, -105, 205, -135);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(168, -62);
+            ctx.bezierCurveTo(235, -52, 260, -110, 218, -145);
+            ctx.moveTo(146, -28);
+            ctx.bezierCurveTo(212, -18, 228, -95, 192, -125);
+            ctx.stroke();
+
+            // Ujung lubang belalai
+            ctx.fillStyle = '#FDA4AF';
+            ctx.beginPath();
+            ctx.ellipse(205, -136, 14, 9, -0.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Gading putih mungil lucu
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(155, -22);
+            ctx.quadraticCurveTo(185, -10, 192, -28);
+            ctx.quadraticCurveTo(175, -24, 158, -32);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Mata gajah besar berbinar
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(135, -82, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(138, -82, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kilau mata
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(141, -85, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pipi merona & senyum lebar
+            ctx.fillStyle = '#FB7185';
+            ctx.beginPath();
+            ctx.arc(115, -52, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(128, -46, 20, 0.15 * Math.PI, 0.75 * Math.PI);
+            ctx.stroke();
+
+            // Jambul rambut kecil di atas kepala
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(95, -145); ctx.quadraticCurveTo(85, -168, 72, -162);
+            ctx.moveTo(105, -147); ctx.quadraticCurveTo(105, -172, 118, -166);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Kupu-kupu & Bunga warna-warni di sekitar padang rumput
+            drawButterfly(ctx, 860, 275, '#F472B6', '#FACC15', 1.15);
+            drawButterfly(ctx, 330, 320, '#38BDF8', '#A855F7', 0.95);
+            drawFlower(ctx, 270, 580, '#F43F5E', 1.1);
+            drawFlower(ctx, 410, 635, '#FACC15', 1.0);
+            drawFlower(ctx, 810, 625, '#EC4899', 1.15);
+            drawFlower(ctx, 945, 575, '#A855F7', 1.05);
+        }
+
+        /**
+         * =========================================================================
+         * TEMA 2: SINGA RAJA RIMBA
+         * =========================================================================
+         */
+        function drawLionScene(ctx) {
+            const W = MASTER_WIDTH;
+            const H = MASTER_HEIGHT;
+
+            // Langit tropis hangat
+            const sky = ctx.createLinearGradient(0, 0, 0, 450);
+            sky.addColorStop(0, '#7DD3FC');
+            sky.addColorStop(1, '#FEF9C3');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, 450);
+
+            drawSun(ctx, 1020, 110, 48);
+            drawCloud(ctx, 240, 95, 1.0);
+            drawCloud(ctx, 560, 80, 0.9);
+
+            // Tebing batu & air terjun kecil di latar belakang kanan
+            ctx.fillStyle = '#94A3B8';
+            ctx.beginPath();
+            ctx.moveTo(820, 470);
+            ctx.lineTo(865, 255);
+            ctx.lineTo(1160, 245);
+            ctx.lineTo(1200, 470);
+            ctx.closePath();
+            ctx.fill();
+
+            // Aliran air terjun biru cerah
+            const waterGrad = ctx.createLinearGradient(930, 255, 930, 560);
+            waterGrad.addColorStop(0, '#38BDF8');
+            waterGrad.addColorStop(1, '#0284C7');
+            ctx.fillStyle = waterGrad;
+            ctx.beginPath();
+            ctx.moveTo(915, 255);
+            ctx.lineTo(995, 255);
+            ctx.lineTo(1025, 520);
+            ctx.lineTo(890, 520);
+            ctx.closePath();
+            ctx.fill();
+
+            // Garis buih putih air terjun
+            ctx.strokeStyle = '#E0F2FE';
+            ctx.lineWidth = 4;
+            [930, 955, 980].forEach(wx => {
+                ctx.beginPath();
+                ctx.moveTo(wx, 270);
+                ctx.lineTo(wx + 5, 500);
+                ctx.stroke();
+            });
+
+            // Pepohonan hutan tropis rimbun di kiri & kanan
+            function drawJungleTree(jx, jy, scale) {
+                ctx.save();
+                ctx.translate(jx, jy);
+                ctx.scale(scale, scale);
+                ctx.fillStyle = '#78350F';
+                ctx.fillRect(-16, -150, 32, 160);
+
+                ctx.fillStyle = '#15803D';
+                ctx.beginPath();
+                ctx.arc(0, -175, 75, 0, Math.PI * 2);
+                ctx.arc(-55, -145, 55, 0, Math.PI * 2);
+                ctx.arc(55, -145, 55, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath();
+                ctx.arc(-15, -185, 50, 0, Math.PI * 2);
+                ctx.arc(30, -165, 45, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            drawJungleTree(145, 485, 1.2);
+            drawJungleTree(310, 470, 0.9);
+            drawJungleTree(1120, 485, 1.1);
+
+            // Lantai rumput hijau hutan tropis
+            const ground = ctx.createLinearGradient(0, 460, 0, H);
+            ground.addColorStop(0, '#4ADE80');
+            ground.addColorStop(0.5, '#22C55E');
+            ground.addColorStop(1, '#16A34A');
+            ctx.fillStyle = ground;
+            ctx.fillRect(0, 460, W, H - 460);
+
+            // Kolam biru kecil di bawah air terjun
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.ellipse(965, 535, 120, 36, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#BAE6FD';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // --- KARAKTER UTAMA: SINGA RAMAH DENGAN SURAI ORANYE LEBAT ---
+            ctx.save();
+            ctx.translate(585, 450);
+
+            // Bayangan singa
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 175, 155, 28, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ekor singa berjambul oranye melambai ceria
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(95, 75);
+            ctx.bezierCurveTo(175, 55, 185, -15, 155, -35);
+            ctx.stroke();
+            ctx.fillStyle = '#EA580C';
+            ctx.beginPath();
+            ctx.ellipse(152, -42, 16, 22, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Badan singa duduk gagah namun imut
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.ellipse(0, 55, 105, 110, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#B45309';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Perut krem lembut
+            ctx.fillStyle = '#FEF3C7';
+            ctx.beginPath();
+            ctx.ellipse(0, 65, 62, 78, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kaki depan & belakang
+            [-55, 55].forEach(kx => {
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.roundRect(kx - 24, 65, 48, 105, 20);
+                ctx.fill();
+                ctx.strokeStyle = '#B45309';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                // Telapak kaki
+                ctx.fillStyle = '#FEF3C7';
+                ctx.beginPath();
+                ctx.ellipse(kx, 165, 26, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // SURAI ORANYE LEBAT BERKELOPAK BULAT (14 KELOPAK)
+            const maneRadius = 112;
+            for (let i = 0; i < 14; i++) {
+                const a = (i * Math.PI * 2) / 14;
+                ctx.fillStyle = i % 2 === 0 ? '#EA580C' : '#F97316';
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * 92, -65 + Math.sin(a) * 92, 42, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Lingkaran dasar surai
+            ctx.fillStyle = '#EA580C';
+            ctx.beginPath();
+            ctx.arc(0, -65, 98, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Telinga bulat di atas surai
+            [-68, 68].forEach(ex => {
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(ex, -140, 24, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#B45309';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.arc(ex, -140, 12, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Wajah Singa Kuning Emas Cerah
+            ctx.fillStyle = '#FCD34D';
+            ctx.beginPath();
+            ctx.arc(0, -62, 78, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#B45309';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Moncong putih krem lembut
+            ctx.fillStyle = '#FEF9C3';
+            ctx.beginPath();
+            ctx.ellipse(-18, -42, 24, 18, 0, 0, Math.PI * 2);
+            ctx.ellipse(18, -42, 24, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hidung cokelat-merah muda segitiga bulat
+            ctx.fillStyle = '#9A3412';
+            ctx.beginPath();
+            ctx.moveTo(-14, -55);
+            ctx.lineTo(14, -55);
+            ctx.quadraticCurveTo(0, -38, -14, -55);
+            ctx.fill();
+
+            // Mata besar ramah
+            [-30, 30].forEach(mx => {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(mx, -78, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#78350F';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(mx, -78, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(mx + 3, -81, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Pipi merona & senyum kucing besar yang ramah
+            ctx.fillStyle = '#FB7185';
+            ctx.beginPath();
+            ctx.arc(-48, -54, 10, 0, Math.PI * 2);
+            ctx.arc(48, -54, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -45);
+            ctx.lineTo(0, -34);
+            ctx.arc(-13, -34, 13, 0, 0.85 * Math.PI);
+            ctx.moveTo(0, -34);
+            ctx.arc(13, -34, 13, 0.15 * Math.PI, Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Bunga warna-warni & kupu-kupu di hutan tropis
+            drawButterfly(ctx, 370, 270, '#FACC15', '#38BDF8', 1.1);
+            drawFlower(ctx, 210, 585, '#F43F5E', 1.2);
+            drawFlower(ctx, 340, 630, '#A855F7', 1.1);
+            drawFlower(ctx, 795, 620, '#F43F5E', 1.15);
+            drawFlower(ctx, 1080, 610, '#FACC15', 1.1);
+        }
+
+        /**
+         * =========================================================================
+         * TEMA 3: JERAPAH & ZEBRA DI BAWAH PELANGI
+         * =========================================================================
+         */
+        function drawSavannaFriendsScene(ctx) {
+            const W = MASTER_WIDTH;
+            const H = MASTER_HEIGHT;
+
+            // Langit biru pastel cerah
+            const sky = ctx.createLinearGradient(0, 0, 0, 470);
+            sky.addColorStop(0, '#60A5FA');
+            sky.addColorStop(0.65, '#BAE6FD');
+            sky.addColorStop(1, '#F0FDF4');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, 470);
+
+            // Pelangi melengkung indah di tengah langit
+            const rainbow = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#8B5CF6'];
+            rainbow.forEach((col, i) => {
+                ctx.beginPath();
+                ctx.arc(600, 465, 380 - i * 14, Math.PI, 0, false);
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 14;
+                ctx.stroke();
+            });
+
+            // Awan putih empuk di kedua ujung pelangi
+            drawCloud(ctx, 210, 420, 1.25);
+            drawCloud(ctx, 910, 420, 1.25);
+            drawCloud(ctx, 160, 110, 0.9);
+            drawCloud(ctx, 960, 100, 0.95);
+
+            // Padang rumput hijau cerah
+            const grass = ctx.createLinearGradient(0, 465, 0, H);
+            grass.addColorStop(0, '#4ADE80');
+            grass.addColorStop(0.5, '#22C55E');
+            grass.addColorStop(1, '#15803D');
+            ctx.fillStyle = grass;
+            ctx.fillRect(0, 465, W, H - 465);
+
+            // --- KARAKTER 1: JERAPAH TINGGI LUCU (SEBELAH KIRI TENGAH) ---
+            ctx.save();
+            ctx.translate(420, 460);
+
+            // Bayangan jerapah
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 170, 115, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4 Kaki panjang jerapah
+            [-62, -24, 24, 62].forEach((lx, i) => {
+                ctx.fillStyle = i % 2 === 0 ? '#FBBF24' : '#F59E0B';
+                ctx.fillRect(lx - 11, 25, 22, 138);
+                ctx.fillStyle = '#78350F';
+                ctx.fillRect(lx - 11, 152, 22, 12);
+            });
+
+            // Badan jerapah
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.ellipse(-10, 10, 88, 56, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Leher panjang menjulang ke atas
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.moveTo(25, -15);
+            ctx.lineTo(52, -235);
+            ctx.lineTo(95, -235);
+            ctx.lineTo(75, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Bintik-bintik cokelat khas jerapah di badan & leher
+            ctx.fillStyle = '#B45309';
+            const spots = [
+                [-45, 0, 15], [-10, -12, 17], [15, 18, 14], [-30, 28, 13],
+                [56, -65, 12], [68, -115, 13], [60, -165, 11], [74, -200, 10]
+            ];
+            spots.forEach(([sx, sy, sr]) => {
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Tanduk kecil (ossicones) & telinga jerapah
+            ctx.strokeStyle = '#B45309';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(62, -280); ctx.lineTo(56, -310);
+            ctx.moveTo(86, -280); ctx.lineTo(92, -310);
+            ctx.stroke();
+            ctx.fillStyle = '#78350F';
+            ctx.beginPath();
+            ctx.arc(56, -312, 7, 0, Math.PI * 2);
+            ctx.arc(92, -312, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Telinga kiri & kanan
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.ellipse(32, -268, 22, 10, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(116, -268, 22, 10, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Kepala jerapah ramah
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.ellipse(76, -252, 44, 38, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Moncong krem jerapah & senyum
+            ctx.fillStyle = '#FEF3C7';
+            ctx.beginPath();
+            ctx.ellipse(86, -238, 30, 20, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mata jerapah
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.arc(64, -260, 6.5, 0, Math.PI * 2);
+            ctx.arc(94, -258, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(66, -262, 2.5, 0, Math.PI * 2);
+            ctx.arc(96, -260, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Senyum & lubang hidung
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(86, -236, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // --- KARAKTER 2: ZEBRA BELANG LUCU (SEBELAH KANAN TENGAH) ---
+            ctx.save();
+            ctx.translate(765, 490);
+
+            // Bayangan zebra
+            ctx.fillStyle = 'rgba(20, 83, 45, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 140, 115, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ekor zebra
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(85, -5);
+            ctx.quadraticCurveTo(130, 15, 120, 60);
+            ctx.stroke();
+
+            // 4 Kaki zebra
+            [-58, -22, 22, 58].forEach((lx, i) => {
+                ctx.fillStyle = i % 2 === 0 ? '#FFFFFF' : '#F1F5F9';
+                ctx.fillRect(lx - 11, 20, 22, 112);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(lx - 11, 20, 22, 112);
+
+                // Belang hitam di kaki
+                ctx.fillStyle = '#1E293B';
+                ctx.fillRect(lx - 10, 45, 20, 9);
+                ctx.fillRect(lx - 10, 75, 20, 9);
+                ctx.fillRect(lx - 11, 120, 22, 12);
+            });
+
+            // Badan zebra putih bersih
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(5, 0, 86, 54, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Garis-garis belang hitam khas zebra di badan
+            ctx.fillStyle = '#1E293B';
+            [-35, -10, 15, 40].forEach(bx => {
+                ctx.beginPath();
+                ctx.moveTo(bx - 6, -45);
+                ctx.lineTo(bx + 6, -45);
+                ctx.lineTo(bx + 2, 10);
+                ctx.lineTo(bx - 4, 10);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            // Leher & surai berdiri zebra
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(-72, -10);
+            ctx.lineTo(-92, -110);
+            ctx.lineTo(-42, -110);
+            ctx.lineTo(-30, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Surai hitam-putih bergerigi di leher
+            ctx.fillStyle = '#1E293B';
+            for (let my = -105; my < -20; my += 18) {
+                ctx.beginPath();
+                ctx.moveTo(-42, my);
+                ctx.lineTo(-24, my + 6);
+                ctx.lineTo(-40, my + 14);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Kepala zebra menghadap ke depan-kiri (melihat temannya Jerapah)
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(-74, -125, 42, 46, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Belang dahi zebra
+            ctx.fillStyle = '#1E293B';
+            ctx.beginPath();
+            ctx.moveTo(-78, -168);
+            ctx.lineTo(-68, -168);
+            ctx.lineTo(-73, -138);
+            ctx.closePath();
+            ctx.fill();
+
+            // Telinga zebra
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(-96, -168, 10, 22, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(-52, -168, 10, 22, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Moncong abu-abu lembut & senyum zebra
+            ctx.fillStyle = '#CBD5E1';
+            ctx.beginPath();
+            ctx.ellipse(-80, -102, 28, 20, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Mata zebra besar berbinar
+            [-90, -58].forEach(mx => {
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(mx, -132, 7.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(mx + 2.5, -134, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Senyum ceria zebra
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(-80, -102, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Kupu-kupu & bunga ceria di padang rumput
+            drawButterfly(ctx, 595, 290, '#F472B6', '#38BDF8', 1.15);
+            drawFlower(ctx, 210, 575, '#F43F5E', 1.15);
+            drawFlower(ctx, 585, 610, '#FACC15', 1.1);
+            drawFlower(ctx, 990, 585, '#A855F7', 1.15);
+        }
+
+        /**
+         * =========================================================================
+         * TEMA 4: KURA-KURA & LUMBA-LUMBA DI PANTAI TROPIS
+         * =========================================================================
+         */
+        function drawOceanFriendsScene(ctx) {
+            const W = MASTER_WIDTH;
+            const H = MASTER_HEIGHT;
+
+            // Langit pantai biru cerah
+            const sky = ctx.createLinearGradient(0, 0, 0, 390);
+            sky.addColorStop(0, '#0EA5E9');
+            sky.addColorStop(0.6, '#7DD3FC');
+            sky.addColorStop(1, '#E0F2FE');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, 390);
+
+            drawSun(ctx, 1020, 105, 48);
+            drawCloud(ctx, 230, 95, 1.05);
+            drawCloud(ctx, 640, 80, 0.95);
+
+            // Pulau kecil di kejauhan (kanan)
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.arc(980, 390, 95, Math.PI, 0, false);
+            ctx.fill();
+            ctx.fillStyle = '#22C55E';
+            ctx.beginPath();
+            ctx.arc(980, 390, 75, Math.PI, 0, false);
+            ctx.fill();
+
+            // Laut biru toska bergelombang
+            const oceanGrad = ctx.createLinearGradient(0, 385, 0, 575);
+            oceanGrad.addColorStop(0, '#0284C7');
+            oceanGrad.addColorStop(0.5, '#06B6D4');
+            oceanGrad.addColorStop(1, '#22D3EE');
+            ctx.fillStyle = oceanGrad;
+            ctx.fillRect(0, 385, W, 195);
+
+            // Riak ombak putih lembut
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 4;
+            [[160, 425], [460, 415], [820, 435], [1050, 455]].forEach(([wx, wy]) => {
+                ctx.beginPath();
+                ctx.moveTo(wx, wy);
+                ctx.quadraticCurveTo(wx + 35, wy - 10, wx + 70, wy);
+                ctx.stroke();
+            });
+
+            // Pasir pantai keemasan di bagian depan & kiri
+            const sandGrad = ctx.createLinearGradient(0, 520, 0, H);
+            sandGrad.addColorStop(0, '#FEF08A');
+            sandGrad.addColorStop(1, '#FDE047');
+            ctx.fillStyle = sandGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, 485);
+            ctx.quadraticCurveTo(380, 515, 760, 565);
+            ctx.quadraticCurveTo(1000, 585, 1200, 550);
+            ctx.lineTo(1200, H);
+            ctx.lineTo(0, H);
+            ctx.closePath();
+            ctx.fill();
+
+            // Buih ombak di bibir pantai
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(0, 485);
+            ctx.quadraticCurveTo(380, 515, 760, 565);
+            ctx.quadraticCurveTo(1000, 585, 1200, 550);
+            ctx.stroke();
+
+            // Pohon kelapa melengkung di pantai kiri
+            ctx.save();
+            ctx.translate(125, 535);
+            ctx.strokeStyle = '#92400E';
+            ctx.lineWidth = 22;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(-30, -145, 20, -280);
+            ctx.stroke();
+
+            // Daun kelapa hijau rimbun
+            ctx.translate(20, -280);
+            [-2.5, -1.9, -1.2, -0.5, 0.2, 2.9].forEach(ang => {
+                ctx.save();
+                ctx.rotate(ang);
+                ctx.fillStyle = '#16A34A';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(65, -32, 125, 16);
+                ctx.quadraticCurveTo(65, -6, 0, 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            });
+            // Buah kelapa cokelat
+            ctx.fillStyle = '#78350F';
+            ctx.beginPath();
+            ctx.arc(-8, 12, 11, 0, Math.PI * 2);
+            ctx.arc(10, 12, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // --- KARAKTER 1: LUMBA-LUMBA MELOMPAT CERIA DI ATAS OMBAK (KANAN TENGAH) ---
+            ctx.save();
+            ctx.translate(770, 315);
+            ctx.rotate(-0.35);
+
+            // Badan lumba-lumba biru cerah melengkung
+            const dolpGrad = ctx.createLinearGradient(0, -60, 0, 60);
+            dolpGrad.addColorStop(0, '#0284C7');
+            dolpGrad.addColorStop(0.65, '#38BDF8');
+            dolpGrad.addColorStop(1, '#E0F2FE');
+            ctx.fillStyle = dolpGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-145, 35); // Ekor
+            ctx.quadraticCurveTo(-50, -85, 85, -35); // Punggung
+            ctx.quadraticCurveTo(125, -20, 148, -5); // Moncong atas
+            ctx.quadraticCurveTo(125, 12, 95, 10); // Moncong bawah
+            ctx.quadraticCurveTo(-25, 20, -145, 35); // Perut
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#0369A1';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Sirip punggung & sirip samping
+            ctx.fillStyle = '#0284C7';
+            ctx.beginPath();
+            ctx.moveTo(-15, -52);
+            ctx.quadraticCurveTo(-35, -100, -55, -48);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(15, 8);
+            ctx.quadraticCurveTo(-5, 55, -32, 42);
+            ctx.quadraticCurveTo(-15, 20, -5, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sirip ekor
+            ctx.beginPath();
+            ctx.moveTo(-140, 35);
+            ctx.quadraticCurveTo(-185, 10, -175, 40);
+            ctx.quadraticCurveTo(-185, 70, -140, 42);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mata berbinar & senyum lumba-lumba
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(82, -16, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(84, -18, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0369A1';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(105, -6, 18, 0.1 * Math.PI, 0.75 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Percikan tetes air biru berkilau di bawah lompatan lumba-lumba
+            ctx.fillStyle = '#BAE6FD';
+            [[655, 435], [685, 455], [845, 440], [875, 420]].forEach(([dx, dy]) => {
+                ctx.beginPath();
+                ctx.arc(dx, dy, 7, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // --- KARAKTER 2: KURA-KURA LAUT LUCU DI PASIR PANTAI (KIRI TENGAH) ---
+            ctx.save();
+            ctx.translate(415, 575);
+
+            // Bayangan kura-kura di pasir
+            ctx.fillStyle = 'rgba(180, 83, 9, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(0, 62, 125, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sirip-sirip renang hijau cerah
+            ctx.fillStyle = '#4ADE80';
+            ctx.strokeStyle = '#15803D';
+            ctx.lineWidth = 3.5;
+
+            // Sirip belakang
+            ctx.beginPath();
+            ctx.ellipse(-95, 42, 34, 16, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Sirip depan lebar
+            ctx.beginPath();
+            ctx.ellipse(45, 48, 48, 20, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Tempurung Kura-Kura Bermotif Segi Enam Ceria
+            ctx.fillStyle = '#16A34A';
+            ctx.beginPath();
+            ctx.arc(-10, 28, 96, Math.PI, 0, false);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#14532D';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Pinggiran tempurung kuning cerah
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.roundRect(-112, 20, 204, 18, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pola geometris tempurung
+            ctx.fillStyle = '#22C55E';
+            [[-55, -8, 22], [-10, -25, 26], [35, -8, 22]].forEach(([px, py, pr]) => {
+                ctx.beginPath();
+                ctx.arc(px, py, pr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#14532D';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            });
+
+            // Kepala kura-kura menoleh ceria ke atas melihat lumba-lumba
+            ctx.fillStyle = '#4ADE80';
+            ctx.beginPath();
+            ctx.arc(112, -10, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#15803D';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Mata besar & pipi merona kura-kura
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(124, -22, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(127, -23, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(129, -25, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FB7185';
+            ctx.beginPath();
+            ctx.arc(112, -2, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#14532D';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(124, -2, 16, 0.1 * Math.PI, 0.8 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Bintang laut oranye & kerang lucu di pasir pantai
+            function drawStarfish(sx, sy, size) {
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.fillStyle = '#FB923C';
+                ctx.strokeStyle = '#C2410C';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const a1 = (i * Math.PI * 2) / 5 - Math.PI / 2;
+                    const a2 = a1 + Math.PI / 5;
+                    ctx.lineTo(Math.cos(a1) * size, Math.sin(a1) * size);
+                    ctx.lineTo(Math.cos(a2) * (size * 0.45), Math.sin(a2) * (size * 0.45));
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            drawStarfish(210, 655, 24);
+            drawStarfish(950, 650, 28);
+        }
+
+        /**
+         * =========================================================================
+         * LOGIKA RENDER TEMA, PAPAN PUZZLE, & INTERAKSI ANAK
+         * =========================================================================
+         */
+        function renderCurrentThemeIllustration() {
+            masterCtx.clearRect(0, 0, MASTER_WIDTH, MASTER_HEIGHT);
+
+            if (currentTheme === 'elephant') {
+                drawElephantScene(masterCtx);
+            } else if (currentTheme === 'lion') {
+                drawLionScene(masterCtx);
+            } else if (currentTheme === 'savanna') {
+                drawSavannaFriendsScene(masterCtx);
+            } else if (currentTheme === 'ocean') {
+                drawOceanFriendsScene(masterCtx);
+            }
+
+            // Salin ilustrasi ke kanvas bayangan, modal intip gambar, & modal kemenangan
+            ['hint-canvas', 'preview-canvas', 'win-canvas'].forEach(id => {
+                const canvas = document.getElementById(id);
+                if (canvas) {
+                    canvas.width = MASTER_WIDTH;
+                    canvas.height = MASTER_HEIGHT;
+                    canvas.getContext('2d').drawImage(masterCanvas, 0, 0);
+                }
+            });
+
+            // Perbarui teks judul tema di UI
+            const themeObj = ANIMAL_THEMES[currentTheme];
+            document.getElementById('tray-title').innerHTML =
+                `<span>${themeObj.emoji}</span><span>Kepingan Gambar ${themeObj.title}:</span>`;
+            document.getElementById('preview-title').innerHTML =
+                `<span>🖼️</span><span>Gambar ${themeObj.title}</span>`;
+            document.getElementById('win-subtitle').textContent =
+                `Kamu berhasil menyusun gambar ${themeObj.title} dengan sempurna!`;
+        }
+
+        function createBoardAndPieces() {
+            const board = document.getElementById('puzzle-board');
+            const tray = document.getElementById('pieces-tray');
+
+            board.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            board.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+            tray.style.gridTemplateColumns = `repeat(${cols === 5 ? 5 : 4}, minmax(0, 1fr))`;
+
+            Array.from(board.querySelectorAll('.board-slot')).forEach(el => el.remove());
+            tray.innerHTML = '';
+
+            const pieceW = MASTER_WIDTH / cols;
+            const pieceH = MASTER_HEIGHT / rows;
+
+            // 1. Buat Slot Target di Papan
+            for (let i = 0; i < totalPieces; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot w-full h-full flex items-center justify-center';
+                slot.dataset.index = i;
+
+                // Nomor urut lembut sebagai panduan ekstra anak kelas 2 SD
+                const numLabel = document.createElement('span');
+                numLabel.className = 'text-emerald-900/45 font-bold text-lg sm:text-2xl pointer-events-none select-none drop-shadow-sm';
+                numLabel.textContent = i + 1;
+                slot.appendChild(numLabel);
+
+                slot.addEventListener('click', () => handleSlotClick(i));
+                board.appendChild(slot);
+            }
+
+            // 2. Buat Kepingan Gambar & Acak Urutannya
+            let indices = Array.from({ length: totalPieces }, (_, i) => i);
+            indices = shuffleArray(indices);
+
+            indices.forEach(pieceIdx => {
+                const c = pieceIdx % cols;
+                const r = Math.floor(pieceIdx / cols);
+
+                const pieceWrapper = document.createElement('div');
+                pieceWrapper.className = 'puzzle-piece w-full aspect-[8/5]';
+                pieceWrapper.dataset.pieceIndex = pieceIdx;
+                pieceWrapper.id = `piece-${pieceIdx}`;
+
+                const pCanvas = document.createElement('canvas');
+                pCanvas.width = pieceW;
+                pCanvas.height = pieceH;
+                pCanvas.className = 'w-full h-full block pointer-events-none';
+
+                const pCtx = pCanvas.getContext('2d');
+                pCtx.drawImage(
+                    masterCanvas,
+                    c * pieceW, r * pieceH, pieceW, pieceH,
+                    0, 0, pieceW, pieceH
+                );
+
+                pieceWrapper.appendChild(pCanvas);
+                setupPieceInteraction(pieceWrapper);
+                tray.appendChild(pieceWrapper);
+            });
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /**
+         * INTERAKSI GANDA: DRAG & DROP + TAP-TO-PLACE
+         */
+        let activeDragPiece = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let isDraggingMoved = false;
+
+        function setupPieceInteraction(pieceEl) {
+            pieceEl.addEventListener('pointerdown', (e) => {
+                if (pieceEl.dataset.placed === 'true') return;
+                e.preventDefault();
+                initAudio();
+                startTimerIfNeeded();
+
+                const rect = pieceEl.getBoundingClientRect();
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                dragOffsetX = e.clientX - rect.left;
+                dragOffsetY = e.clientY - rect.top;
+                isDraggingMoved = false;
+                activeDragPiece = pieceEl;
+
+                pieceEl.dataset.origWidth = rect.width;
+                pieceEl.dataset.origHeight = rect.height;
+
+                pieceEl.setPointerCapture(e.pointerId);
+            });
+
+            pieceEl.addEventListener('pointermove', (e) => {
+                if (activeDragPiece !== pieceEl) return;
+                const dx = Math.abs(e.clientX - dragStartX);
+                const dy = Math.abs(e.clientY - dragStartY);
+
+                if (dx > 6 || dy > 6) {
+                    if (!isDraggingMoved) {
+                        isDraggingMoved = true;
+                        clearSelection();
+                        pieceEl.classList.add('dragging');
+                        pieceEl.style.width = pieceEl.dataset.origWidth + 'px';
+                        pieceEl.style.height = pieceEl.dataset.origHeight + 'px';
+                    }
+
+                    pieceEl.style.left = (e.clientX - dragOffsetX) + 'px';
+                    pieceEl.style.top = (e.clientY - dragOffsetY) + 'px';
+
+                    highlightClosestSlot(e.clientX, e.clientY);
+                }
+            });
+
+            pieceEl.addEventListener('pointerup', (e) => {
+                if (activeDragPiece !== pieceEl) return;
+                pieceEl.releasePointerCapture(e.pointerId);
+
+                if (isDraggingMoved) {
+                    pieceEl.classList.remove('dragging');
+                    pieceEl.style.left = '';
+                    pieceEl.style.top = '';
+                    pieceEl.style.width = '';
+                    pieceEl.style.height = '';
+                    clearSlotHighlights();
+
+                    const targetSlotIndex = getSlotUnderPoint(e.clientX, e.clientY);
+                    if (targetSlotIndex !== null) {
+                        attemptPlacePiece(parseInt(pieceEl.dataset.pieceIndex), targetSlotIndex);
+                    }
+                } else {
+                    handlePieceTap(pieceEl);
+                }
+
+                activeDragPiece = null;
+                isDraggingMoved = false;
+            });
+        }
+
+        function handlePieceTap(pieceEl) {
+            const idx = parseInt(pieceEl.dataset.pieceIndex);
+            if (selectedPieceId === idx) {
+                clearSelection();
+                playClickSound();
+            } else {
+                clearSelection();
+                selectedPieceId = idx;
+                pieceEl.classList.add('selected');
+                playClickSound();
+            }
+        }
+
+        function handleSlotClick(slotIndex) {
+            if (selectedPieceId === null) return;
+            initAudio();
+            startTimerIfNeeded();
+            attemptPlacePiece(selectedPieceId, slotIndex);
+        }
+
+        function clearSelection() {
+            selectedPieceId = null;
+            document.querySelectorAll('.puzzle-piece.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+        }
+
+        function getSlotUnderPoint(clientX, clientY) {
+            const slots = document.querySelectorAll('.board-slot');
+            for (const slot of slots) {
+                const rect = slot.getBoundingClientRect();
+                const margin = 15; // Toleransi magnetik ramah anak
+                if (
+                    clientX >= rect.left - margin &&
+                    clientX <= rect.right + margin &&
+                    clientY >= rect.top - margin &&
+                    clientY <= rect.bottom + margin
+                ) {
+                    return parseInt(slot.dataset.index);
+                }
+            }
+            return null;
+        }
+
+        function highlightClosestSlot(clientX, clientY) {
+            clearSlotHighlights();
+            const idx = getSlotUnderPoint(clientX, clientY);
+            if (idx !== null) {
+                const slot = document.querySelector(`.board-slot[data-index="${idx}"]`);
+                if (slot && !slot.classList.contains('solved')) {
+                    slot.classList.add('highlight');
+                }
+            }
+        }
+
+        function clearSlotHighlights() {
+            document.querySelectorAll('.board-slot.highlight').forEach(el => {
+                el.classList.remove('highlight');
+            });
+        }
+
+        function attemptPlacePiece(pieceIndex, targetSlotIndex) {
+            const slot = document.querySelector(`.board-slot[data-index="${targetSlotIndex}"]`);
+            if (!slot || slot.classList.contains('solved')) {
+                clearSelection();
+                return;
+            }
+
+            if (pieceIndex === targetSlotIndex) {
+                const pieceEl = document.getElementById(`piece-${pieceIndex}`);
+                pieceEl.dataset.placed = 'true';
+                pieceEl.classList.remove('selected', 'puzzle-piece');
+                pieceEl.classList.add('w-full', 'h-full', 'snap-anim');
+                pieceEl.style.borderRadius = '0px';
+                pieceEl.style.boxShadow = 'none';
+
+                slot.innerHTML = '';
+                slot.classList.add('solved');
+                slot.appendChild(pieceEl);
+
+                clearSelection();
+                playSnapSound();
+
+                placedCount++;
+                updateHUD();
+
+                if (placedCount === totalPieces) {
+                    handleGameWin();
+                }
+            } else {
+                playWrongSound();
+                slot.classList.add('bg-rose-200/80');
+                setTimeout(() => slot.classList.remove('bg-rose-200/80'), 300);
+                clearSelection();
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('progress-text').textContent = `${placedCount} / ${totalPieces}`;
+            const remaining = totalPieces - placedCount;
+            document.getElementById('remaining-badge').textContent =
+                remaining > 0 ? `Sisa ${remaining} keping` : 'Selesai semua! 🎉';
+        }
+
+        /**
+         * GANTI TEMA HEWAN & UKURAN KEPINGAN
+         */
+        function changeTheme(themeKey) {
+            currentTheme = themeKey;
+
+            Object.keys(ANIMAL_THEMES).forEach(key => {
+                const btn = document.getElementById(`theme-${key}`);
+                if (key === currentTheme) {
+                    btn.className = 'btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-500 text-white border-2 border-emerald-600 flex items-center justify-center gap-1.5';
+                } else {
+                    btn.className = 'btn-kid px-2.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-amber-50 text-amber-950 border-2 border-amber-200 hover:bg-amber-100 flex items-center justify-center gap-1.5';
+                }
+            });
+
+            renderCurrentThemeIllustration();
+            resetGame();
+        }
+
+        function nextAnimalTheme() {
+            const nextKey = ANIMAL_THEMES[currentTheme].next;
+            changeTheme(nextKey);
+        }
+
+        function changeDifficulty(newCols, newRows) {
+            cols = newCols;
+            rows = newRows;
+            totalPieces = cols * rows;
+
+            const buttons = {
+                10: document.getElementById('lvl-10'),
+                12: document.getElementById('lvl-12'),
+                16: document.getElementById('lvl-16')
+            };
+
+            Object.entries(buttons).forEach(([count, btn]) => {
+                if (parseInt(count) === totalPieces) {
+                    btn.className = 'btn-kid px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 border-2 border-amber-500';
+                } else {
+                    btn.className = 'btn-kid px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-emerald-800 border-2 border-emerald-200 hover:bg-emerald-50';
+                }
+            });
+
+            resetGame();
+        }
+
+        /**
+         * TIMER, BANTUAN & PERAYAAN KEMENANGAN
+         */
+        function startTimerIfNeeded() {
+            if (gameStarted) return;
+            gameStarted = true;
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                document.getElementById('timer-text').textContent = formatTime(secondsElapsed);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function formatTime(totalSec) {
+            const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+            const s = (totalSec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function toggleHint() {
+            showHint = !showHint;
+            const hintCanvas = document.getElementById('hint-canvas');
+            const hintLabel = document.getElementById('hint-label');
+            const btnHint = document.getElementById('btn-hint');
+
+            if (showHint) {
+                hintCanvas.classList.remove('opacity-0');
+                hintCanvas.classList.add('opacity-30');
+                hintLabel.textContent = 'Bayangan: Nyala';
+                btnHint.classList.replace('bg-gray-400', 'bg-purple-500');
+            } else {
+                hintCanvas.classList.remove('opacity-30');
+                hintCanvas.classList.add('opacity-0');
+                hintLabel.textContent = 'Bayangan: Mati';
+                btnHint.classList.replace('bg-purple-500', 'bg-gray-400');
+            }
+            playClickSound();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playClickSound();
+        }
+
+        function openPreviewModal() {
+            playClickSound();
+            const modal = document.getElementById('preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePreviewModal() {
+            playClickSound();
+            const modal = document.getElementById('preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleGameWin() {
+            stopTimer();
+            playWinMelody();
+            launchConfetti();
+
+            document.getElementById('win-pieces').textContent = `${totalPieces} Keping`;
+            document.getElementById('win-time').textContent = formatTime(secondsElapsed);
+
+            setTimeout(() => {
+                const winModal = document.getElementById('win-modal');
+                winModal.classList.remove('hidden');
+                winModal.classList.add('flex');
+            }, 600);
+        }
+
+        function launchConfetti() {
+            const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
+            for (let i = 0; i < 75; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti rounded-sm';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.width = (Math.random() * 10 + 7) + 'px';
+                conf.style.height = (Math.random() * 10 + 7) + 'px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4500);
+            }
+        }
+
+        function resetGame() {
+            stopTimer();
+            placedCount = 0;
+            secondsElapsed = 0;
+            gameStarted = false;
+            selectedPieceId = null;
+
+            document.getElementById('timer-text').textContent = '00:00';
+            updateHUD();
+
+            const winModal = document.getElementById('win-modal');
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+
+            createBoardAndPieces();
+            playClickSound();
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.onload = function () {
+            renderCurrentThemeIllustration();
+            createBoardAndPieces();
+            updateHUD();
+        };
+    </script>
+</body>
+</html>
