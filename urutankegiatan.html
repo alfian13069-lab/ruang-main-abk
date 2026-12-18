@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Urutan Kegiatanku - Media Terapi & Belajar Anak</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            /* Palet latar pastel lembut & ramah sensori (tidak menyilaukan mata) */
+            background: linear-gradient(180deg, #F0F9FF 0%, #FDFBF7 55%, #F0FDF4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            margin: 0;
+            color: #1E293B;
+        }
+
+        /* Tombol 3D lembut ramah anak */
+        .btn-soft {
+            transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.14);
+        }
+        .btn-soft:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
+        }
+
+        /* Kotak Langkah Target di Papan Atas */
+        .step-slot {
+            position: relative;
+            border: 3px dashed #93C5FD;
+            background-color: rgba(255, 255, 255, 0.85);
+            border-radius: 22px;
+            transition: all 0.2s ease;
+        }
+        .step-slot.highlight {
+            background-color: #FEF9C3;
+            border-color: #F59E0B;
+            transform: scale(1.02);
+        }
+        .step-slot.filled {
+            border-style: solid;
+            border-color: #60A5FA;
+            background-color: #FFFFFF;
+        }
+        .step-slot.correct {
+            border-style: solid;
+            border-color: #22C55E;
+            background-color: #F0FDF4;
+            box-shadow: 0 6px 18px rgba(34, 197, 94, 0.2);
+        }
+        .step-slot.needs-check {
+            border-style: solid;
+            border-color: #F59E0B;
+            background-color: #FFFBEB;
+            animation: gentleWobble 0.55s ease-in-out;
+        }
+
+        /* Kartu Kegiatan di Baki Bawah maupun di dalam Slot */
+        .activity-card {
+            cursor: grab;
+            border-radius: 18px;
+            background: #FFFFFF;
+            border: 3px solid #E2E8F0;
+            box-shadow: 0 5px 12px rgba(15, 23, 42, 0.08);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+            touch-action: none;
+            position: relative;
+        }
+        .activity-card:active {
+            cursor: grabbing;
+        }
+        .activity-card.selected {
+            border-color: #F59E0B;
+            outline: 4px solid rgba(245, 158, 11, 0.35);
+            transform: scale(1.04);
+            box-shadow: 0 10px 22px rgba(245, 158, 11, 0.25);
+            z-index: 20;
+        }
+        .activity-card.dragging {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transform: scale(1.06) rotate(2deg);
+            box-shadow: 0 18px 30px rgba(15, 23, 42, 0.25);
+            transition: none;
+        }
+
+        /* Animasi goyangan lembut tanpa kesan menghukum saat urutan belum tepat */
+        @keyframes gentleWobble {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+            75% { transform: translateX(-4px); }
+        }
+
+        /* Animasi masuk lembut saat kartu diletakkan */
+        @keyframes softPop {
+            0% { transform: scale(0.92); }
+            60% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .pop-in {
+            animation: softPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Konfeti lembut saat perayaan */
+        @keyframes softConfetti {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 0.95; }
+            100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -20px;
+            z-index: 100;
+            pointer-events: none;
+            animation: softConfetti linear forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen p-2.5 sm:p-4">
+
+    <!-- HEADER & KONTROL TERAPIS / ANAK -->
+    <header class="max-w-6xl w-full mx-auto bg-white/95 rounded-3xl p-3 sm:p-4 shadow-md border-2 border-sky-200 flex flex-col gap-3 mb-3">
+        
+        <!-- Baris 1: Judul, Tingkat Kesulitan (3/4 Langkah), & Tombol Bantuan -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Judul Aplikasi -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 border-2 border-sky-300 flex items-center justify-center text-2xl sm:text-3xl">
+                    📋
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-sky-900 leading-tight">
+                        Urutan Kegiatanku
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-600 font-medium">
+                        Belajar menyusun langkah kegiatan sehari-hari 🌱
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilihan Tingkat Kesulitan (3 Langkah / 4 Langkah) -->
+            <div class="flex items-center gap-1.5 bg-amber-50/90 p-1.5 rounded-2xl border-2 border-amber-200">
+                <span class="text-xs font-bold text-amber-900 px-1.5 hidden md:inline">Jumlah Kartu:</span>
+                <button id="btn-steps-3" onclick="setStepCount(3)" class="btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 border border-amber-500">
+                    3 Langkah
+                </button>
+                <button id="btn-steps-4" onclick="setStepCount(4)" class="btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-amber-100/60">
+                    4 Langkah
+                </button>
+            </div>
+
+            <!-- Tombol Petunjuk (Hint), Suara & Ulangi -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-hint" onclick="giveGentleHint()" class="btn-soft bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-300 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Beri petunjuk 1 kartu berikutnya">
+                    <span>💡</span>
+                    <span>Petunjuk</span>
+                </button>
+
+                <button id="btn-sound" onclick="toggleSound()" class="btn-soft bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Nyalakan atau senyapkan suara">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label">Suara: Aktif</span>
+                </button>
+
+                <button onclick="resetActivity()" class="btn-soft bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5" title="Acak ulang kartu">
+                    <span>🔄</span>
+                    <span>Ulangi</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Baris 2: Pilihan 4 Topik Kegiatan Sehari-hari -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t-2 border-sky-100">
+            <button id="topic-brushing" onclick="selectTopic('brushing')" class="btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-500 text-white border-2 border-sky-600 flex items-center justify-center gap-2">
+                <span class="text-lg">🪥</span>
+                <span class="truncate">Menggosok Gigi</span>
+            </button>
+            <button id="topic-handwash" onclick="selectTopic('handwash')" class="btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-50 text-sky-900 border-2 border-sky-200 hover:bg-sky-100 flex items-center justify-center gap-2">
+                <span class="text-lg">🧼</span>
+                <span class="truncate">Mencuci Tangan</span>
+            </button>
+            <button id="topic-planting" onclick="selectTopic('planting')" class="btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-50 text-sky-900 border-2 border-sky-200 hover:bg-sky-100 flex items-center justify-center gap-2">
+                <span class="text-lg">🌻</span>
+                <span class="truncate">Menanam Bunga</span>
+            </button>
+            <button id="topic-school" onclick="selectTopic('school')" class="btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-50 text-sky-900 border-2 border-sky-200 hover:bg-sky-100 flex items-center justify-center gap-2">
+                <span class="text-lg">🎒</span>
+                <span class="truncate">Berangkat ke Sekolah</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- PESAN PANDUAN & UMPAN BALIK HANGAT -->
+    <div class="max-w-6xl w-full mx-auto mb-3">
+        <div id="feedback-banner" class="bg-amber-50 border-2 border-amber-300 text-amber-950 px-4 py-2.5 rounded-2xl text-center text-sm sm:text-base font-semibold shadow-sm transition-all">
+            🌟 Yuk susun kartu dari <b>Langkah 1</b> sampai selesai! Kamu bisa <b>mengetuk kartu</b> di bawah atau <b>menggesernya</b> ke kotak di atas.
+        </div>
+    </div>
+
+    <!-- AREA UTAMA: PAPAN KOTAK URUTAN (ATAS) & KARTU ACAK (BAWAH) -->
+    <main class="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-between gap-4">
+        
+        <!-- 1. PAPAN KOTAK URUTAN (LANGKAH 1, 2, 3, dst.) -->
+        <section class="bg-sky-100/70 p-3 sm:p-5 rounded-3xl border-2 border-sky-200 shadow-inner">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+                <h2 id="board-heading" class="text-base sm:text-lg font-bold text-sky-950 flex items-center gap-2">
+                    <span>🪥</span>
+                    <span>Papan Urutan: Menggosok Gigi</span>
+                </h2>
+                <span class="text-xs sm:text-sm font-semibold text-sky-800 bg-white/80 px-3 py-1 rounded-full border border-sky-200">
+                    Ikuti arah panah ➡️ dari kiri ke kanan
+                </span>
+            </div>
+
+            <!-- Kontainer Slot Bernomor + Panah Alur -->
+            <div id="slots-container" class="flex flex-col sm:flex-row items-stretch justify-center gap-2 sm:gap-3">
+                <!-- Slot langkah di-render oleh JavaScript -->
+            </div>
+
+            <!-- Tombol Cek Urutanku -->
+            <div class="mt-4 flex justify-center">
+                <button id="btn-check" onclick="checkSequence()" class="btn-soft bg-emerald-500 hover:bg-emerald-600 text-white px-7 py-3.5 rounded-2xl text-base sm:text-lg font-bold border-2 border-emerald-600 flex items-center gap-2.5 shadow-md">
+                    <span>✅</span>
+                    <span>Cek Urutanku</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. BAKI KARTU KEGIATAN TERACAK -->
+        <section class="bg-white/95 p-3 sm:p-5 rounded-3xl border-2 border-emerald-200 shadow-md">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-sm sm:text-base font-bold text-emerald-900 flex items-center gap-2">
+                    <span>🃏</span>
+                    <span>Pilihan Kartu Kegiatan (Ketuk atau Geser ke Kotak Atas):</span>
+                </h2>
+                <span id="tray-counter" class="text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">
+                    Tersisa 3 kartu
+                </span>
+            </div>
+
+            <div id="cards-tray" class="grid grid-cols-1 sm:grid-cols-3 gap-3 min-h-[175px] p-3 bg-emerald-50/60 rounded-2xl border-2 border-dashed border-emerald-200 items-stretch">
+                <!-- Kartu acak di-render oleh JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL PERAYAAN HANGAT & RINGKASAN CERITA UNTUK TERAPIS & ANAK -->
+    <div id="celebration-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-[#FDFBF7] rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-2xl border-4 border-emerald-400 text-center max-h-[92vh] overflow-y-auto">
+            <div class="text-4xl sm:text-5xl mb-1">🌟🎉👏</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-emerald-700 mb-1">
+                Hebat Sekali! Urutannya Sudah Benar Semua!
+            </h2>
+            <p id="celebration-subtitle" class="text-sm sm:text-base text-slate-600 font-semibold mb-4">
+                Yuk kita baca bersama cerita urutan kegiatan hari ini dari awal sampai selesai:
+            </p>
+
+            <!-- Ringkasan Cerita Berurutan (Langkah 1 -> Selesai) -->
+            <div id="story-summary-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5 text-left">
+                <!-- Kartu ringkasan langkah di-render oleh JS -->
+            </div>
+
+            <!-- Tombol Aksi Lanjutan -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="resetActivity()" class="btn-soft bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 px-6 py-3 rounded-2xl font-bold text-base flex items-center gap-2">
+                    <span>🔄</span>
+                    <span>Ulangi Tema Ini</span>
+                </button>
+                <button onclick="nextTopic()" class="btn-soft bg-emerald-500 hover:bg-emerald-600 text-white border-2 border-emerald-600 px-7 py-3 rounded-2xl font-bold text-base sm:text-lg flex items-center gap-2 shadow-md">
+                    <span>➡️</span>
+                    <span>Lanjut Tema Berikutnya</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         * DATA 4 TEMA KEGIATAN SEHARI-HARI (3 LANGKAH & 4 LANGKAH)
+         * =========================================================================
+         */
+        const TOPICS_DATA = {
+            brushing: {
+                id: 'brushing',
+                title: 'Menggosok Gigi',
+                emoji: '🪥',
+                next: 'handwash',
+                steps3: [
+                    { id: 0, label: 'Ambil sikat & pasta gigi', drawKey: 'brush_paste' },
+                    { id: 1, label: 'Gosok gigi sampai bersih', drawKey: 'brush_teeth' },
+                    { id: 2, label: 'Kumur-kumur & senyum bersih', drawKey: 'brush_smile' }
+                ],
+                steps4: [
+                    { id: 0, label: 'Oleskan pasta gigi ke sikat', drawKey: 'brush_paste' },
+                    { id: 1, label: 'Gosok gigi depan & samping', drawKey: 'brush_teeth' },
+                    { id: 2, label: 'Kumur dengan air bersih', drawKey: 'brush_rinse_mouth' },
+                    { id: 3, label: 'Bilas sikat gigi & senyum rapi', drawKey: 'brush_smile' }
+                ]
+            },
+            handwash: {
+                id: 'handwash',
+                title: 'Mencuci Tangan',
+                emoji: '🧼',
+                next: 'planting',
+                steps3: [
+                    { id: 0, label: 'Basahi tangan & pakai sabun', drawKey: 'hand_soap' },
+                    { id: 1, label: 'Gosok sela-sela jari', drawKey: 'hand_rub' },
+                    { id: 2, label: 'Bilas air & keringkan handuk', drawKey: 'hand_towel' }
+                ],
+                steps4: [
+                    { id: 0, label: 'Basahi tangan dengan air', drawKey: 'hand_wet' },
+                    { id: 1, label: 'Gosok tangan dengan sabun berbusa', drawKey: 'hand_rub' },
+                    { id: 2, label: 'Bilas sabun sampai bersih', drawKey: 'hand_rinse' },
+                    { id: 3, label: 'Keringkan tangan memakai handuk', drawKey: 'hand_towel' }
+                ]
+            },
+            planting: {
+                id: 'planting',
+                title: 'Menanam Bunga',
+                emoji: '🌻',
+                next: 'school',
+                steps3: [
+                    { id: 0, label: 'Masukkan tanah & biji ke pot', drawKey: 'plant_seed' },
+                    { id: 1, label: 'Siram air & beri sinar matahari', drawKey: 'plant_water' },
+                    { id: 2, label: 'Bunga tumbuh mekar indah', drawKey: 'plant_bloom' }
+                ],
+                steps4: [
+                    { id: 0, label: 'Isi pot dengan tanah', drawKey: 'plant_soil' },
+                    { id: 1, label: 'Tanam biji bunga ke tanah', drawKey: 'plant_seed' },
+                    { id: 2, label: 'Siram air setiap hari', drawKey: 'plant_water' },
+                    { id: 3, label: 'Tunas tumbuh menjadi bunga mekar', drawKey: 'plant_bloom' }
+                ]
+            },
+            school: {
+                id: 'school',
+                title: 'Berangkat ke Sekolah',
+                emoji: '🎒',
+                next: 'brushing',
+                steps3: [
+                    { id: 0, label: 'Pakai seragam rapi', drawKey: 'school_uniform' },
+                    { id: 1, label: 'Sarapan pagi bergizi', drawKey: 'school_breakfast' },
+                    { id: 2, label: 'Pamit orang tua & berangkat', drawKey: 'school_go' }
+                ],
+                steps4: [
+                    { id: 0, label: 'Mandi & pakai seragam sekolah', drawKey: 'school_uniform' },
+                    { id: 1, label: 'Sarapan pagi bersama', drawKey: 'school_breakfast' },
+                    { id: 2, label: 'Pakai sepatu & tas sekolah', drawKey: 'school_bag' },
+                    { id: 3, label: 'Pamit orang tua menuju sekolah', drawKey: 'school_go' }
+                ]
+            }
+        };
+
+        // State Permainan
+        let currentTopicKey = 'brushing';
+        let stepCount = 3; // 3 atau 4 langkah
+        let soundEnabled = true;
+
+        // Array state slot papan: null jika kosong, atau stepId jika terisi
+        let boardSlots = [];
+        // Array urutan kartu yang masih berada di baki bawah
+        let trayCardIds = [];
+        // Status verifikasi setiap slot ('none', 'correct', 'needs-check')
+        let slotStatuses = [];
+        // Kartu yang sedang dipilih (mode Tap-to-Place)
+        let selectedCardId = null;
+
+        /**
+         * =========================================================================
+         * SISTEM AUDIO LEMBUT RAMAH SENSORI (WEB AUDIO API)
+         * =========================================================================
+         */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playGentleNote(freq, duration = 0.16, delay = 0, vol = 0.14) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine'; // Gelombang sinus paling lembut di telinga anak ABK
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+                gain.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + delay + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Abaikan jika browser belum mengizinkan audio
+            }
+        }
+
+        function playTapSound() {
+            playGentleNote(440, 0.12, 0, 0.12); // Nada A4 lembut
+        }
+
+        function playPlaceSound() {
+            playGentleNote(523.25, 0.14, 0, 0.14); // Nada C5 lembut
+        }
+
+        function playEncouragementSound() {
+            // Nada lembut naik perlahan (tidak mengejutkan/tidak seperti buzzer salah)
+            playGentleNote(392.00, 0.18, 0, 0.11);    // G4
+            playGentleNote(440.00, 0.22, 0.12, 0.11); // A4
+        }
+
+        function playCelebrationMelody() {
+            const notes = [
+                { f: 523.25, d: 0.18, t: 0.00 }, // C5
+                { f: 659.25, d: 0.18, t: 0.16 }, // E5
+                { f: 783.99, d: 0.22, t: 0.32 }, // G5
+                { f: 1046.50, d: 0.45, t: 0.50 } // C6
+            ];
+            notes.forEach(n => playGentleNote(n.f, n.d, n.t, 0.16));
+        }
+
+        /**
+         * =========================================================================
+         * ILUSTRASI HTML5 CANVAS CUSTOM UNTUK SETIAP KARTU KEGIATAN (360 x 240)
+         * =========================================================================
+         */
+        function drawStepIllustration(canvas, drawKey) {
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;  // 360
+            const H = canvas.height; // 240
+            ctx.clearRect(0, 0, W, H);
+
+            // Latar belakang lembut per kategori tema
+            let bgTop = '#E0F2FE', bgBot = '#F0F9FF';
+            if (drawKey.startsWith('hand_')) { bgTop = '#CCFBF1'; bgBot = '#F0FDFA'; }
+            if (drawKey.startsWith('plant_')) { bgTop = '#DCFCE7'; bgBot = '#FEF9C3'; }
+            if (drawKey.startsWith('school_')) { bgTop = '#FEF3C7'; bgBot = '#E0F2FE'; }
+
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, bgTop);
+            grad.addColorStop(1, bgBot);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Helper menggambar wajah anak ceria
+            function drawHappyChildFace(cx, cy, r, mouthType = 'smile') {
+                // Rambut
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.arc(cx, cy - 6, r + 5, Math.PI, 0, false);
+                ctx.fill();
+
+                // Wajah
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Poni rambut
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.arc(cx, cy - r * 0.45, r * 0.92, Math.PI * 1.05, Math.PI * 1.95);
+                ctx.fill();
+
+                // Mata
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(cx - r * 0.34, cy - 4, 4, 0, Math.PI * 2);
+                ctx.arc(cx + r * 0.34, cy - 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pipi merona
+                ctx.fillStyle = '#FDA4AF';
+                ctx.beginPath();
+                ctx.arc(cx - r * 0.48, cy + 8, 6, 0, Math.PI * 2);
+                ctx.arc(cx + r * 0.48, cy + 8, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Mulut
+                if (mouthType === 'smile') {
+                    ctx.strokeStyle = '#9A3412';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy + 8, r * 0.32, 0.1 * Math.PI, 0.9 * Math.PI);
+                    ctx.stroke();
+                } else if (mouthType === 'teeth') {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.roundRect(cx - 16, cy + 8, 32, 14, 6);
+                    ctx.fill();
+                    ctx.strokeStyle = '#9A3412';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 15, cy + 15);
+                    ctx.lineTo(cx + 15, cy + 15);
+                    ctx.stroke();
+                } else if (mouthType === 'puff') {
+                    // Pipi menggembung kumur-kumur
+                    ctx.fillStyle = '#FCD34D';
+                    ctx.beginPath();
+                    ctx.arc(cx - 18, cy + 12, 11, 0, Math.PI * 2);
+                    ctx.arc(cx + 18, cy + 12, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#9A3412';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 10, cy + 14);
+                    ctx.lineTo(cx + 10, cy + 14);
+                    ctx.stroke();
+                }
+            }
+
+            // =====================================================================
+            // 1. ILUSTRASI MENGGOSOK GIGI
+            // =====================================================================
+            if (drawKey === 'brush_paste') {
+                // Sikat gigi biru di bawah
+                ctx.fillStyle = '#3B82F6';
+                ctx.beginPath();
+                ctx.roundRect(55, 148, 245, 18, 9);
+                ctx.fill();
+                // Bulu sikat putih
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(225, 122, 62, 26);
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(225, 122, 62, 26);
+
+                // Tube pasta gigi miring menuang pasta
+                ctx.save();
+                ctx.translate(165, 65);
+                ctx.rotate(0.45);
+                ctx.fillStyle = '#10B981';
+                ctx.beginPath();
+                ctx.roundRect(-55, -22, 105, 44, 10);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(-35, -10, 65, 20);
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath();
+                ctx.moveTo(50, -10);
+                ctx.lineTo(72, -6);
+                ctx.lineTo(72, 6);
+                ctx.lineTo(50, 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // Pasta gigi putih-mint di atas bulu sikat
+                ctx.fillStyle = '#6EE7B7';
+                ctx.beginPath();
+                ctx.roundRect(228, 108, 56, 15, 8);
+                ctx.fill();
+            }
+            else if (drawKey === 'brush_teeth') {
+                drawHappyChildFace(175, 118, 54, 'teeth');
+                // Sikat gigi menyikat gigi dengan busa
+                ctx.fillStyle = '#3B82F6';
+                ctx.beginPath();
+                ctx.roundRect(175, 132, 130, 13, 6);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(160, 124, 34, 16);
+
+                // Gelembung busa segar
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                [[145, 125, 9], [152, 142, 7], [202, 124, 8], [136, 138, 6]].forEach(([bx, by, br]) => {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            else if (drawKey === 'brush_rinse_mouth') {
+                drawHappyChildFace(165, 115, 54, 'puff');
+                // Gelas kumur warna kuning di tangan kanan
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.moveTo(235, 120);
+                ctx.lineTo(280, 120);
+                ctx.lineTo(273, 180);
+                ctx.lineTo(242, 180);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Air biru di atas gelas
+                ctx.fillStyle = '#38BDF8';
+                ctx.beginPath();
+                ctx.ellipse(257, 120, 21, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            else if (drawKey === 'brush_smile') {
+                drawHappyChildFace(180, 122, 56, 'teeth');
+                // Kilauan bintang bersih di dekat gigi & sikat bersih di samping
+                ctx.fillStyle = '#FACC15';
+                [[115, 110], [248, 105], [235, 150]].forEach(([sx, sy]) => {
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                // Sikat gigi bersih berdiri di gelas
+                ctx.fillStyle = '#38BDF8';
+                ctx.fillRect(280, 135, 36, 55);
+                ctx.fillStyle = '#EF4444';
+                ctx.fillRect(293, 85, 10, 50);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(293, 72, 16, 16);
+            }
+
+            // =====================================================================
+            // 2. ILUSTRASI MENCUCI TANGAN
+            // =====================================================================
+            else if (drawKey === 'hand_wet') {
+                // Keran air di atas
+                ctx.fillStyle = '#94A3B8';
+                ctx.fillRect(130, 20, 65, 22);
+                ctx.fillRect(175, 20, 22, 42);
+                // Aliran air biru
+                ctx.fillStyle = '#38BDF8';
+                ctx.fillRect(180, 62, 12, 65);
+
+                // Dua telapak tangan di bawah air
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.roundRect(125, 130, 52, 62, 22);
+                ctx.roundRect(188, 130, 52, 62, 22);
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Tetesan air
+                [[150, 112], [215, 112], [170, 100]].forEach(([dx, dy]) => {
+                    ctx.fillStyle = '#0EA5E9';
+                    ctx.beginPath();
+                    ctx.arc(dx, dy, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            else if (drawKey === 'hand_soap') {
+                // Botol sabun pompa merah muda di kiri
+                ctx.fillStyle = '#F472B6';
+                ctx.beginPath();
+                ctx.roundRect(75, 95, 58, 95, 14);
+                ctx.fill();
+                ctx.fillStyle = '#DB2777';
+                ctx.fillRect(96, 72, 16, 23);
+                ctx.fillRect(85, 66, 42, 10);
+
+                // Dua tangan penuh busa sabun
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.roundRect(165, 110, 54, 68, 22);
+                ctx.roundRect(210, 110, 54, 68, 22);
+                ctx.fill();
+
+                // Busa sabun putih melimpah
+                ctx.fillStyle = '#FFFFFF';
+                [[185, 115, 16], [215, 108, 18], [242, 120, 15], [205, 135, 17]].forEach(([bx, by, br]) => {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#BAE6FD';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                });
+            }
+            else if (drawKey === 'hand_rub') {
+                // Dua tangan saling menggosok sela jari
+                ctx.save();
+                ctx.translate(180, 130);
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.roundRect(-48, -32, 54, 72, 22);
+                ctx.roundRect(-6, -32, 54, 72, 22);
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Busa gelembung di sekeliling tangan
+                ctx.fillStyle = '#FFFFFF';
+                [[-45, -25, 14], [0, -35, 18], [45, -20, 15], [-25, 25, 14], [25, 25, 14], [0, 0, 16]].forEach(([bx, by, br]) => {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#7DD3FC';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+            else if (drawKey === 'hand_rinse') {
+                // Keran air membilas busa
+                ctx.fillStyle = '#94A3B8';
+                ctx.fillRect(130, 18, 65, 22);
+                ctx.fillRect(175, 18, 22, 40);
+                ctx.fillStyle = '#38BDF8';
+                ctx.fillRect(176, 58, 20, 80);
+
+                // Tangan bersih dibilas air
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.roundRect(132, 132, 48, 62, 20);
+                ctx.roundRect(190, 132, 48, 62, 20);
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Percikan air jernih
+                ctx.fillStyle = '#BAE6FD';
+                [[140, 118], [230, 118], [160, 102], [210, 102]].forEach(([x, y]) => {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            else if (drawKey === 'hand_towel') {
+                // Gantungan handuk kuning lembut
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(75, 42);
+                ctx.lineTo(285, 42);
+                ctx.stroke();
+
+                // Handuk bergantung rapi
+                ctx.fillStyle = '#FDE047';
+                ctx.beginPath();
+                ctx.roundRect(110, 42, 140, 155, 14);
+                ctx.fill();
+                ctx.strokeStyle = '#EAB308';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Garis hiasan handuk
+                ctx.fillStyle = '#38BDF8';
+                ctx.fillRect(112, 155, 136, 14);
+
+                // Dua tangan bersih di depan handuk
+                ctx.fillStyle = '#FDE68A';
+                ctx.beginPath();
+                ctx.roundRect(132, 105, 42, 58, 18);
+                ctx.roundRect(186, 105, 42, 58, 18);
+                ctx.fill();
+                ctx.strokeStyle = '#D97706';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // =====================================================================
+            // 3. ILUSTRASI MENANAM BUNGA
+            // =====================================================================
+            else if (drawKey === 'plant_soil') {
+                // Pot terakota oranye di tengah bawah
+                ctx.fillStyle = '#EA580C';
+                ctx.beginPath();
+                ctx.moveTo(125, 130);
+                ctx.lineTo(235, 130);
+                ctx.lineTo(218, 210);
+                ctx.lineTo(142, 210);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#C2410C';
+                ctx.fillRect(118, 118, 124, 16);
+
+                // Sekop kecil menuang tanah cokelat ke pot
+                ctx.fillStyle = '#78350F';
+                ctx.beginPath();
+                ctx.arc(180, 118, 44, Math.PI, 0);
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(225, 65);
+                ctx.rotate(-0.45);
+                ctx.fillStyle = '#3B82F6';
+                ctx.fillRect(15, -6, 48, 12);
+                ctx.fillStyle = '#94A3B8';
+                ctx.beginPath();
+                ctx.roundRect(-28, -14, 44, 28, 8);
+                ctx.fill();
+                ctx.restore();
+            }
+            else if (drawKey === 'plant_seed') {
+                // Pot terakota + gundukan tanah
+                ctx.fillStyle = '#EA580C';
+                ctx.beginPath();
+                ctx.moveTo(125, 135);
+                ctx.lineTo(235, 135);
+                ctx.lineTo(218, 212);
+                ctx.lineTo(142, 212);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#C2410C';
+                ctx.fillRect(118, 123, 124, 16);
+
+                ctx.fillStyle = '#78350F';
+                ctx.beginPath();
+                ctx.arc(180, 123, 46, Math.PI, 0);
+                ctx.fill();
+
+                // Biji-biji bunga emas jatuh ditanam ke tanah
+                ctx.fillStyle = '#FACC15';
+                [[165, 85], [182, 70], [196, 92]].forEach(([sx, sy]) => {
+                    ctx.beginPath();
+                    ctx.ellipse(sx, sy, 7, 10, 0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#B45309';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                });
+            }
+            else if (drawKey === 'plant_water') {
+                // Pot dengan tunas hijau kecil
+                ctx.fillStyle = '#EA580C';
+                ctx.beginPath();
+                ctx.moveTo(115, 145);
+                ctx.lineTo(215, 145);
+                ctx.lineTo(200, 212);
+                ctx.lineTo(130, 212);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#C2410C';
+                ctx.fillRect(108, 134, 114, 14);
+
+                // Tunas hijau kecil
+                ctx.strokeStyle = '#16A34A';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(165, 134);
+                ctx.lineTo(165, 102);
+                ctx.stroke();
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath();
+                ctx.ellipse(152, 105, 14, 7, -0.4, 0, Math.PI * 2);
+                ctx.ellipse(178, 105, 14, 7, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Gembor penyiram tanaman biru + tetes air
+                ctx.fillStyle = '#0EA5E9';
+                ctx.beginPath();
+                ctx.roundRect(235, 55, 65, 52, 12);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(235, 85);
+                ctx.lineTo(195, 65);
+                ctx.lineTo(195, 76);
+                ctx.lineTo(235, 98);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#38BDF8';
+                [[185, 82], [175, 95], [192, 96]].forEach(([wx, wy]) => {
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            else if (drawKey === 'plant_bloom') {
+                // Matahari kecil di pojok kiri atas
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(65, 52, 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Pot terakota
+                ctx.fillStyle = '#EA580C';
+                ctx.beginPath();
+                ctx.moveTo(130, 152);
+                ctx.lineTo(230, 152);
+                ctx.lineTo(215, 214);
+                ctx.lineTo(145, 214);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#C2410C';
+                ctx.fillRect(123, 142, 114, 14);
+
+                // Batang & daun besar
+                ctx.strokeStyle = '#16A34A';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(180, 142);
+                ctx.lineTo(180, 75);
+                ctx.stroke();
+
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath();
+                ctx.ellipse(158, 115, 20, 10, -0.4, 0, Math.PI * 2);
+                ctx.ellipse(202, 115, 20, 10, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Bunga mekar indah merah muda-kuning
+                ctx.fillStyle = '#F43F5E';
+                for (let i = 0; i < 6; i++) {
+                    const a = (i * Math.PI * 2) / 6;
+                    ctx.beginPath();
+                    ctx.arc(180 + Math.cos(a) * 22, 68 + Math.sin(a) * 22, 15, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(180, 68, 14, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // =====================================================================
+            // 4. ILUSTRASI BERANGKAT KE SEKOLAH
+            // =====================================================================
+            else if (drawKey === 'school_uniform') {
+                // Kepala anak ceria
+                drawHappyChildFace(180, 75, 38, 'smile');
+                // Baju seragam putih SD dengan dasi merah rapi
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(130, 115, 100, 72, 14);
+                ctx.fill();
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Dasi merah SD
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath();
+                ctx.moveTo(174, 116);
+                ctx.lineTo(186, 116);
+                ctx.lineTo(189, 165);
+                ctx.lineTo(180, 176);
+                ctx.lineTo(171, 165);
+                ctx.closePath();
+                ctx.fill();
+
+                // Celana/rok merah SD
+                ctx.fillStyle = '#DC2626';
+                ctx.fillRect(135, 182, 90, 36);
+            }
+            else if (drawKey === 'school_breakfast') {
+                // Meja makan krem
+                ctx.fillStyle = '#FDE68A';
+                ctx.fillRect(40, 168, 280, 50);
+
+                // Piring putih berisi roti & telur mata sapi
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.ellipse(145, 165, 68, 22, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Roti panggang & telur
+                ctx.fillStyle = '#D97706';
+                ctx.beginPath();
+                ctx.roundRect(108, 146, 36, 26, 6);
+                ctx.fill();
+                ctx.fillStyle = '#FEF9C3';
+                ctx.beginPath();
+                ctx.arc(168, 160, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(168, 160, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Segelas susu putih di kanan
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.moveTo(242, 105);
+                ctx.lineTo(282, 105);
+                ctx.lineTo(276, 168);
+                ctx.lineTo(248, 168);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#38BDF8';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+            else if (drawKey === 'school_bag') {
+                // Tas ransel sekolah biru-kuning di kiri
+                ctx.fillStyle = '#2563EB';
+                ctx.beginPath();
+                ctx.roundRect(75, 70, 95, 118, 24);
+                ctx.fill();
+                ctx.strokeStyle = '#1D4ED8';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.roundRect(92, 122, 62, 48, 12);
+                ctx.fill();
+
+                // Sepasang sepatu sekolah hitam dengan tali putih di kanan
+                [205, 255].forEach(sx => {
+                    ctx.fillStyle = '#1E293B';
+                    ctx.beginPath();
+                    ctx.roundRect(sx, 148, 44, 38, 14);
+                    ctx.fill();
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(sx, 178, 44, 8);
+                    ctx.fillRect(sx + 12, 156, 18, 4);
+                });
+            }
+            else if (drawKey === 'school_go') {
+                // Gedung Sekolah ceria di latar kanan
+                ctx.fillStyle = '#FEF3C7';
+                ctx.fillRect(195, 95, 130, 95);
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath();
+                ctx.moveTo(185, 95);
+                ctx.lineTo(260, 52);
+                ctx.lineTo(335, 95);
+                ctx.closePath();
+                ctx.fill();
+                // Pintu sekolah
+                ctx.fillStyle = '#92400E';
+                ctx.fillRect(245, 140, 30, 50);
+
+                // Anak memakai tas melambai ceria berangkat ke sekolah
+                drawHappyChildFace(105, 95, 34, 'smile');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.roundRect(68, 132, 74, 58, 12);
+                ctx.fill();
+                ctx.fillStyle = '#EF4444';
+                ctx.fillRect(101, 134, 8, 36);
+                ctx.fillStyle = '#DC2626';
+                ctx.fillRect(72, 185, 66, 30);
+
+                // Jalan setapak menuju sekolah
+                ctx.fillStyle = '#CBD5E1';
+                ctx.fillRect(0, 190, 360, 50);
+            }
+        }
+
+        /**
+         * =========================================================================
+         * RENDER PAPAN KOTAK URUTAN & KARTU ACAK
+         * =========================================================================
+         */
+        function getCurrentSteps() {
+            const topic = TOPICS_DATA[currentTopicKey];
+            return stepCount === 3 ? topic.steps3 : topic.steps4;
+        }
+
+        function renderBoardAndTray() {
+            const steps = getCurrentSteps();
+            const slotsContainer = document.getElementById('slots-container');
+            const cardsTray = document.getElementById('cards-tray');
+
+            // Perbarui judul papan
+            const topic = TOPICS_DATA[currentTopicKey];
+            document.getElementById('board-heading').innerHTML =
+                `<span>${topic.emoji}</span><span>Papan Urutan: ${topic.title}</span>`;
+
+            // 1. Render Kotak Langkah di Papan Atas (dengan panah antar langkah)
+            slotsContainer.innerHTML = '';
+            boardSlots.forEach((placedStepId, slotIdx) => {
+                const slotWrapper = document.createElement('div');
+                slotWrapper.className = 'flex-1 flex flex-col sm:flex-row items-center gap-2';
+
+                const slotEl = document.createElement('div');
+                const status = slotStatuses[slotIdx];
+                let statusClass = '';
+                if (placedStepId !== null) statusClass = 'filled';
+                if (status === 'correct') statusClass = 'correct';
+                if (status === 'needs-check') statusClass = 'needs-check';
+
+                slotEl.className = `step-slot w-full min-h-[195px] sm:min-h-[225px] p-2.5 flex flex-col items-center justify-between ${statusClass}`;
+                slotEl.dataset.slotIndex = slotIdx;
+
+                // Header nomor langkah & ikon status
+                const topBar = document.createElement('div');
+                topBar.className = 'w-full flex items-center justify-between px-1 mb-1';
+
+                const badge = document.createElement('span');
+                badge.className = status === 'correct'
+                    ? 'bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full'
+                    : 'bg-sky-600 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full';
+                badge.textContent = `Langkah ${slotIdx + 1}`;
+                topBar.appendChild(badge);
+
+                if (status === 'correct') {
+                    const checkIcon = document.createElement('span');
+                    checkIcon.className = 'text-lg sm:text-xl';
+                    checkIcon.textContent = '✅';
+                    topBar.appendChild(checkIcon);
+                } else if (placedStepId !== null) {
+                    const returnHint = document.createElement('span');
+                    returnHint.className = 'text-[11px] font-semibold text-slate-400';
+                    returnHint.textContent = 'Ketuk untuk lepas';
+                    topBar.appendChild(returnHint);
+                }
+
+                slotEl.appendChild(topBar);
+
+                // Isi Slot: Kartu terpasang atau Placeholder kosong
+                if (placedStepId !== null) {
+                    const stepObj = steps.find(s => s.id === placedStepId);
+                    const cardEl = createCardElement(stepObj, true, slotIdx);
+                    slotEl.appendChild(cardEl);
+                } else {
+                    const emptyBox = document.createElement('div');
+                    emptyBox.className = 'flex-1 w-full flex flex-col items-center justify-center text-center p-2 text-sky-700/60';
+                    emptyBox.innerHTML = `
+                        <span class="text-2xl sm:text-3xl mb-1">📥</span>
+                        <span class="text-xs sm:text-sm font-semibold">Taruh kartu ke-${slotIdx + 1} di sini</span>
+                    `;
+                    slotEl.appendChild(emptyBox);
+                }
+
+                // Klik slot kosong untuk menempatkan kartu yang sedang dipilih
+                slotEl.addEventListener('click', (e) => {
+                    if (placedStepId === null && selectedCardId !== null) {
+                        placeCardIntoSlot(selectedCardId, slotIdx);
+                    }
+                });
+
+                slotWrapper.appendChild(slotEl);
+
+                // Tambahkan tanda panah alur jika bukan langkah terakhir
+                if (slotIdx < stepCount - 1) {
+                    const arrow = document.createElement('div');
+                    arrow.className = 'text-sky-500 font-bold text-xl sm:text-2xl flex items-center justify-center py-0.5 sm:px-0.5';
+                    arrow.innerHTML = '<span class="hidden sm:inline">➡️</span><span class="sm:hidden">⬇️</span>';
+                    slotWrapper.appendChild(arrow);
+                }
+
+                slotsContainer.appendChild(slotWrapper);
+            });
+
+            // 2. Render Kartu Tersisa di Baki Bawah
+            cardsTray.className = `grid grid-cols-1 ${stepCount === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 min-h-[180px] p-3 bg-emerald-50/60 rounded-2xl border-2 border-dashed border-emerald-200 items-stretch`;
+            cardsTray.innerHTML = '';
+
+            if (trayCardIds.length === 0) {
+                const doneNote = document.createElement('div');
+                doneNote.className = 'col-span-full flex flex-col items-center justify-center text-center py-6 text-emerald-800';
+                doneNote.innerHTML = `
+                    <span class="text-3xl mb-1">✨</span>
+                    <p class="text-sm sm:text-base font-bold">Semua kartu sudah ditaruh di papan atas!</p>
+                    <p class="text-xs sm:text-sm text-emerald-700">Tekan tombol <b>"Cek Urutanku"</b> untuk melihat hasilnya.</p>
+                `;
+                cardsTray.appendChild(doneNote);
+            } else {
+                trayCardIds.forEach(stepId => {
+                    const stepObj = steps.find(s => s.id === stepId);
+                    const cardEl = createCardElement(stepObj, false, null);
+                    cardsTray.appendChild(cardEl);
+                });
+            }
+
+            // Perbarui penghitung kartu tersisa
+            document.getElementById('tray-counter').textContent =
+                trayCardIds.length > 0 ? `Tersisa ${trayCardIds.length} kartu` : 'Semua terpasang';
+        }
+
+        function createCardElement(stepObj, isPlaced, slotIdx) {
+            const card = document.createElement('div');
+            const isSelected = !isPlaced && selectedCardId === stepObj.id;
+            card.className = `activity-card w-full flex flex-col overflow-hidden pop-in ${isSelected ? 'selected' : ''}`;
+            card.dataset.stepId = stepObj.id;
+
+            // Kanvas ilustrasi
+            const canvas = document.createElement('canvas');
+            canvas.width = 360;
+            canvas.height = 240;
+            canvas.className = 'w-full aspect-[3/2] block pointer-events-none';
+            drawStepIllustration(canvas, stepObj.drawKey);
+            card.appendChild(canvas);
+
+            // Teks keterangan langkah yang jelas dan mudah dibaca
+            const caption = document.createElement('div');
+            caption.className = 'p-2 sm:p-2.5 text-center bg-white border-t border-slate-100 flex-1 flex items-center justify-center';
+            caption.innerHTML = `<span class="text-xs sm:text-sm font-bold text-slate-800 leading-snug">${stepObj.label}</span>`;
+            card.appendChild(caption);
+
+            if (isPlaced) {
+                // Jika kartu sudah di papan: ketuk untuk mengembalikan ke bawah (kecuali sudah terkunci benar)
+                card.style.cursor = slotStatuses[slotIdx] === 'correct' ? 'default' : 'pointer';
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (slotStatuses[slotIdx] === 'correct') return;
+                    returnCardToTray(slotIdx);
+                });
+            } else {
+                // Jika kartu di baki bawah: dukung Drag-and-Drop & Tap-to-Place
+                setupTrayCardInteraction(card, stepObj.id);
+            }
+
+            return card;
+        }
+
+        /**
+         * =========================================================================
+         * INTERAKSI RAMAH MOTORIK HALUS: DRAG-AND-DROP & TAP-TO-PLACE
+         * =========================================================================
+         */
+        let draggingCardEl = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let hasMovedDrag = false;
+
+        function setupTrayCardInteraction(cardEl, stepId) {
+            cardEl.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                initAudio();
+
+                const rect = cardEl.getBoundingClientRect();
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                dragOffsetX = e.clientX - rect.left;
+                dragOffsetY = e.clientY - rect.top;
+                hasMovedDrag = false;
+                draggingCardEl = cardEl;
+
+                cardEl.dataset.origW = rect.width;
+                cardEl.dataset.origH = rect.height;
+
+                cardEl.setPointerCapture(e.pointerId);
+            });
+
+            cardEl.addEventListener('pointermove', (e) => {
+                if (draggingCardEl !== cardEl) return;
+                const dx = Math.abs(e.clientX - dragStartX);
+                const dy = Math.abs(e.clientY - dragStartY);
+
+                if (dx > 8 || dy > 8) {
+                    if (!hasMovedDrag) {
+                        hasMovedDrag = true;
+                        selectedCardId = null;
+                        cardEl.classList.remove('selected');
+                        cardEl.classList.add('dragging');
+                        cardEl.style.width = cardEl.dataset.origW + 'px';
+                        cardEl.style.height = cardEl.dataset.origH + 'px';
+                    }
+
+                    cardEl.style.left = (e.clientX - dragOffsetX) + 'px';
+                    cardEl.style.top = (e.clientY - dragOffsetY) + 'px';
+
+                    highlightSlotUnderPointer(e.clientX, e.clientY);
+                }
+            });
+
+            cardEl.addEventListener('pointerup', (e) => {
+                if (draggingCardEl !== cardEl) return;
+                cardEl.releasePointerCapture(e.pointerId);
+
+                if (hasMovedDrag) {
+                    // Selesai geser (Drag-and-Drop)
+                    cardEl.classList.remove('dragging');
+                    cardEl.style.left = '';
+                    cardEl.style.top = '';
+                    cardEl.style.width = '';
+                    cardEl.style.height = '';
+                    clearSlotHighlights();
+
+                    const targetSlot = getSlotIndexUnderPointer(e.clientX, e.clientY);
+                    if (targetSlot !== null) {
+                        placeCardIntoSlot(stepId, targetSlot);
+                    }
+                } else {
+                    // Ketukan (Tap): Masuk otomatis ke kotak kosong pertama atau pilih kartu
+                    handleCardTap(stepId);
+                }
+
+                draggingCardEl = null;
+                hasMovedDrag = false;
+            });
+        }
+
+        function handleCardTap(stepId) {
+            // Cari kotak kosong pertama dari kiri ke kanan agar sangat mudah bagi anak dengan hambatan motorik
+            const firstEmptySlot = boardSlots.findIndex(val => val === null);
+            if (firstEmptySlot !== -1) {
+                placeCardIntoSlot(stepId, firstEmptySlot);
+            } else {
+                selectedCardId = (selectedCardId === stepId) ? null : stepId;
+                playTapSound();
+                renderBoardAndTray();
+            }
+        }
+
+        function getSlotIndexUnderPointer(clientX, clientY) {
+            const slots = document.querySelectorAll('.step-slot');
+            for (const slot of slots) {
+                const rect = slot.getBoundingClientRect();
+                const margin = 16;
+                if (
+                    clientX >= rect.left - margin &&
+                    clientX <= rect.right + margin &&
+                    clientY >= rect.top - margin &&
+                    clientY <= rect.bottom + margin
+                ) {
+                    return parseInt(slot.dataset.slotIndex);
+                }
+            }
+            return null;
+        }
+
+        function highlightSlotUnderPointer(clientX, clientY) {
+            clearSlotHighlights();
+            const idx = getSlotIndexUnderPointer(clientX, clientY);
+            if (idx !== null) {
+                const slot = document.querySelector(`.step-slot[data-slot-index="${idx}"]`);
+                if (slot && slotStatuses[idx] !== 'correct') {
+                    slot.classList.add('highlight');
+                }
+            }
+        }
+
+        function clearSlotHighlights() {
+            document.querySelectorAll('.step-slot.highlight').forEach(el => el.classList.remove('highlight'));
+        }
+
+        function placeCardIntoSlot(stepId, targetSlotIdx) {
+            // Jika kotak sudah terkunci benar, jangan ditimpa
+            if (slotStatuses[targetSlotIdx] === 'correct') return;
+
+            // Jika kotak target sudah berisi kartu lain, kembalikan kartu lama ke baki bawah
+            const existingCard = boardSlots[targetSlotIdx];
+            if (existingCard !== null) {
+                trayCardIds.push(existingCard);
+            }
+
+            // Hapus kartu baru dari baki dan taruh di kotak target
+            trayCardIds = trayCardIds.filter(id => id !== stepId);
+            boardSlots[targetSlotIdx] = stepId;
+            slotStatuses[targetSlotIdx] = 'none';
+            selectedCardId = null;
+
+            playPlaceSound();
+            setFeedbackMessage(
+                '👍 Bagus! Lanjutkan menyusun kotak berikutnya, lalu tekan <b>"Cek Urutanku"</b>.',
+                'sky'
+            );
+            renderBoardAndTray();
+        }
+
+        function returnCardToTray(slotIdx) {
+            const cardId = boardSlots[slotIdx];
+            if (cardId === null || slotStatuses[slotIdx] === 'correct') return;
+
+            boardSlots[slotIdx] = null;
+            slotStatuses[slotIdx] = 'none';
+            trayCardIds.push(cardId);
+
+            playTapSound();
+            setFeedbackMessage(
+                '🔄 Kartu dikembalikan ke bawah. Silakan pilih posisi langkah yang tepat!',
+                'amber'
+            );
+            renderBoardAndTray();
+        }
+
+        /**
+         * =========================================================================
+         * PEMERIKSAAN URUTAN, PETUNJUK (HINT) & PERAYAAN TERAPIS
+         * =========================================================================
+         */
+        function checkSequence() {
+            initAudio();
+
+            // Cek apakah semua kotak sudah diisi
+            if (boardSlots.includes(null)) {
+                playEncouragementSound();
+                setFeedbackMessage(
+                    '🌟 Yuk isi semua kotak langkah terlebih dahulu sebelum menekan <b>"Cek Urutanku"</b>!',
+                    'amber'
+                );
+                return;
+            }
+
+            let allCorrect = true;
+            for (let i = 0; i < stepCount; i++) {
+                if (boardSlots[i] === i) {
+                    slotStatuses[i] = 'correct';
+                } else {
+                    slotStatuses[i] = 'needs-check';
+                    allCorrect = false;
+                }
+            }
+
+            renderBoardAndTray();
+
+            if (allCorrect) {
+                playCelebrationMelody();
+                setFeedbackMessage(
+                    '🎉 Hebat sekali! Semua urutan kegiatanmu sudah benar!',
+                    'emerald'
+                );
+                launchSoftConfetti();
+                setTimeout(openCelebrationModal, 550);
+            } else {
+                playEncouragementSound();
+                setFeedbackMessage(
+                    '💛 Kotak hijau sudah tepat! <b>Yuk coba cek lagi</b> kotak yang berwarna kuning ya, kamu pasti bisa!',
+                    'amber'
+                );
+            }
+        }
+
+        function giveGentleHint() {
+            initAudio();
+            // Cari langkah pertama dari kiri yang belum terisi benar
+            let targetIdx = -1;
+            for (let i = 0; i < stepCount; i++) {
+                if (boardSlots[i] !== i) {
+                    targetIdx = i;
+                    break;
+                }
+            }
+
+            if (targetIdx === -1) return;
+
+            // Jika kartu yang benar untuk targetIdx sedang berada di slot lain, kosongkan dulu
+            const wrongSlotOfNeededCard = boardSlots.indexOf(targetIdx);
+            if (wrongSlotOfNeededCard !== -1) {
+                boardSlots[wrongSlotOfNeededCard] = null;
+                slotStatuses[wrongSlotOfNeededCard] = 'none';
+            }
+
+            // Jika targetIdx sedang ditempati kartu salah, kembalikan kartu salah itu ke baki
+            if (boardSlots[targetIdx] !== null) {
+                trayCardIds.push(boardSlots[targetIdx]);
+            }
+
+            // Pastikan kartu benar dikeluarkan dari baki & dipasang ke targetIdx
+            trayCardIds = trayCardIds.filter(id => id !== targetIdx);
+            boardSlots[targetIdx] = targetIdx;
+            slotStatuses[targetIdx] = 'correct';
+            selectedCardId = null;
+
+            playPlaceSound();
+            setFeedbackMessage(
+                `💡 Petunjuk diberikan untuk <b>Langkah ${targetIdx + 1}</b>! Yuk lanjutkan langkah berikutnya.`,
+                'purple'
+            );
+            renderBoardAndTray();
+
+            // Jika setelah hint semua langkah langsung lengkap & benar
+            if (boardSlots.every((val, idx) => val === idx)) {
+                playCelebrationMelody();
+                launchSoftConfetti();
+                setTimeout(openCelebrationModal, 550);
+            }
+        }
+
+        function setFeedbackMessage(htmlText, tone = 'amber') {
+            const banner = document.getElementById('feedback-banner');
+            const toneStyles = {
+                amber: 'bg-amber-50 border-amber-300 text-amber-950',
+                sky: 'bg-sky-50 border-sky-300 text-sky-950',
+                emerald: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+                purple: 'bg-purple-50 border-purple-300 text-purple-950'
+            };
+            banner.className = `${toneStyles[tone] || toneStyles.amber} border-2 px-4 py-2.5 rounded-2xl text-center text-sm sm:text-base font-semibold shadow-sm transition-all`;
+            banner.innerHTML = htmlText;
+        }
+
+        function openCelebrationModal() {
+            const steps = getCurrentSteps();
+            const topic = TOPICS_DATA[currentTopicKey];
+            const summaryGrid = document.getElementById('story-summary-grid');
+
+            document.getElementById('celebration-subtitle').textContent =
+                `Cerita urutan kegiatan "${topic.title}" dari Langkah 1 sampai selesai:`;
+
+            summaryGrid.className = `grid grid-cols-1 ${stepCount === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-3 mb-5 text-left`;
+            summaryGrid.innerHTML = '';
+
+            steps.forEach((step, idx) => {
+                const item = document.createElement('div');
+                item.className = 'bg-white rounded-2xl border-2 border-emerald-300 overflow-hidden shadow-sm flex flex-col';
+
+                const header = document.createElement('div');
+                header.className = 'bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 flex items-center justify-between';
+                header.innerHTML = `<span>Langkah ${idx + 1}</span><span>✅</span>`;
+                item.appendChild(header);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 360;
+                canvas.height = 240;
+                canvas.className = 'w-full aspect-[3/2] block';
+                drawStepIllustration(canvas, step.drawKey);
+                item.appendChild(canvas);
+
+                const body = document.createElement('div');
+                body.className = 'p-2.5 text-center font-bold text-xs sm:text-sm text-slate-800 flex-1 flex items-center justify-center';
+                body.textContent = step.label;
+                item.appendChild(body);
+
+                summaryGrid.appendChild(item);
+            });
+
+            const modal = document.getElementById('celebration-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCelebrationModal() {
+            const modal = document.getElementById('celebration-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function launchSoftConfetti() {
+            const colors = ['#60A5FA', '#34D399', '#FBBF24', '#F472B6', '#A78BFA'];
+            for (let i = 0; i < 55; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti-piece rounded-full';
+                conf.style.left = Math.random() * 100 + 'vw';
+                const size = (Math.random() * 9 + 7) + 'px';
+                conf.style.width = size;
+                conf.style.height = size;
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = (Math.random() * 2 + 2.2) + 's';
+                conf.style.animationDelay = (Math.random() * 0.4) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4600);
+            }
+        }
+
+        /**
+         * =========================================================================
+         * PENGATURAN TOPIK, JUMLAH LANGKAH, SUARA & RESET
+         * =========================================================================
+         */
+        function selectTopic(topicKey) {
+            currentTopicKey = topicKey;
+
+            Object.keys(TOPICS_DATA).forEach(key => {
+                const btn = document.getElementById(`topic-${key}`);
+                if (key === currentTopicKey) {
+                    btn.className = 'btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-500 text-white border-2 border-sky-600 flex items-center justify-center gap-2';
+                } else {
+                    btn.className = 'btn-soft px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-50 text-sky-900 border-2 border-sky-200 hover:bg-sky-100 flex items-center justify-center gap-2';
+                }
+            });
+
+            resetActivity();
+        }
+
+        function nextTopic() {
+            const nextKey = TOPICS_DATA[currentTopicKey].next;
+            selectTopic(nextKey);
+        }
+
+        function setStepCount(count) {
+            stepCount = count;
+            const btn3 = document.getElementById('btn-steps-3');
+            const btn4 = document.getElementById('btn-steps-4');
+
+            if (stepCount === 3) {
+                btn3.className = 'btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 border border-amber-500';
+                btn4.className = 'btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-amber-100/60';
+            } else {
+                btn4.className = 'btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-amber-950 border border-amber-500';
+                btn3.className = 'btn-soft px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-amber-100/60';
+            }
+
+            resetActivity();
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Suara: Aktif' : 'Suara: Senyap';
+            if (soundEnabled) playTapSound();
+        }
+
+        function shuffleNotAlreadySolved(arr) {
+            let copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            // Pastikan susunan awal tidak langsung urut 0,1,2...
+            if (copy.every((val, idx) => val === idx) && copy.length > 1) {
+                [copy[0], copy[1]] = [copy[1], copy[0]];
+            }
+            return copy;
+        }
+
+        function resetActivity() {
+            closeCelebrationModal();
+            boardSlots = Array(stepCount).fill(null);
+            slotStatuses = Array(stepCount).fill('none');
+            trayCardIds = shuffleNotAlreadySolved(Array.from({ length: stepCount }, (_, i) => i));
+            selectedCardId = null;
+
+            setFeedbackMessage(
+                '🌟 Yuk susun kartu dari <b>Langkah 1</b> sampai selesai! Kamu bisa <b>mengetuk kartu</b> di bawah atau <b>menggesernya</b> ke kotak di atas.',
+                'amber'
+            );
+            renderBoardAndTray();
+            playTapSound();
+        }
+
+        // Inisialisasi awal saat halaman dibuka
+        window.onload = function () {
+            resetActivity();
+        };
+    </script>
+</body>
+</html>
