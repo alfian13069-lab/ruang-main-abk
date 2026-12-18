@@ -1,831 +1,187 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#E0F2FE">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Ruang Main">
-    <title>Ruang Main & Belajar</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ruang Main & Belajar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background-color: #F0F9FF;
+    }
 
-    <!-- Google Fonts: Fredoka (ramah anak, membulat, mudah dibaca) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    .btn-card {
+      border-bottom-width: 5px;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease, filter 0.15s ease;
+    }
+    .btn-card:active {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+    }
 
-    <style>
-        /* Pengaturan dasar ramah layar sentuh anak (anti-zoom, anti-seleksi teks, anti-pull-to-refresh) */
-        * {
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-            box-sizing: border-box;
-        }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100dvh;
-            overflow: hidden;
-            font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
-            background: linear-gradient(180deg, #E0F2FE 0%, #F0F9FF 45%, #FEF9C3 100%);
-            color: #1E293B;
-        }
+    @media (min-width: 640px) {
+      .card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
 
-        /* Gaya Tombol Mainan 3D (Tactile Toy Button) */
-        .toy-card {
-            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
-            position: relative;
-        }
+    @media (min-width: 1024px) {
+      .card-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
 
-        .toy-card:active {
-            transform: translateY(6px) scale(0.97);
-        }
-
-        .card-blue {
-            background: linear-gradient(180deg, #60A5FA 0%, #3B82F6 100%);
-            box-shadow: 0 10px 0 #1D4ED8, 0 14px 24px rgba(29, 78, 216, 0.28);
-        }
-        .card-blue:active {
-            box-shadow: 0 4px 0 #1D4ED8, 0 6px 12px rgba(29, 78, 216, 0.24);
-        }
-
-        .card-purple {
-            background: linear-gradient(180deg, #C084FC 0%, #9333EA 100%);
-            box-shadow: 0 10px 0 #6B21A8, 0 14px 24px rgba(107, 33, 168, 0.28);
-        }
-        .card-purple:active {
-            box-shadow: 0 4px 0 #6B21A8, 0 6px 12px rgba(107, 33, 168, 0.24);
-        }
-
-        .card-green {
-            background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
-            box-shadow: 0 10px 0 #15803D, 0 14px 24px rgba(21, 128, 61, 0.28);
-        }
-        .card-green:active {
-            box-shadow: 0 4px 0 #15803D, 0 6px 12px rgba(21, 128, 61, 0.24);
-        }
-
-        .card-orange {
-            background: linear-gradient(180deg, #FBBF24 0%, #F97316 100%);
-            box-shadow: 0 10px 0 #C2410C, 0 14px 24px rgba(194, 65, 12, 0.28);
-        }
-        .card-orange:active {
-            box-shadow: 0 4px 0 #C2410C, 0 6px 12px rgba(194, 65, 12, 0.24);
-        }
-
-        .btn-toy-white {
-            background: #FFFFFF;
-            box-shadow: 0 5px 0 #CBD5E1, 0 8px 16px rgba(15, 23, 42, 0.12);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .btn-toy-white:active {
-            transform: translateY(4px) scale(0.97);
-            box-shadow: 0 1px 0 #CBD5E1, 0 3px 6px rgba(15, 23, 42, 0.1);
-        }
-
-        .btn-toy-amber {
-            background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
-            box-shadow: 0 7px 0 #B45309, 0 12px 20px rgba(180, 83, 9, 0.25);
-            transition: transform 0.12s ease, box-shadow 0.12s ease;
-        }
-        .btn-toy-amber:active {
-            transform: translateY(5px) scale(0.97);
-            box-shadow: 0 2px 0 #B45309, 0 6px 12px rgba(180, 83, 9, 0.2);
-        }
-
-        /* Animasi melayang lembut */
-        @keyframes floatSoft {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-8px); }
-        }
-        .animate-float {
-            animation: floatSoft 3s ease-in-out infinite;
-        }
-
-        /* Animasi transisi antar layar */
-        .screen {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .screen.hidden-screen {
-            opacity: 0;
-            pointer-events: none;
-            transform: scale(0.96);
-        }
-
-        /* Progress ring untuk tekan-tahan tombol pengaturan */
-        .hold-ring {
-            transition: stroke-dashoffset 1.5s linear;
-        }
-
-        /* Konfeti bintang */
-        @keyframes starBurst {
-            0% {
-                opacity: 1;
-                transform: translate(0, 0) scale(0.5) rotate(0deg);
-            }
-            100% {
-                opacity: 0;
-                transform: translate(var(--tx), var(--ty)) scale(1.25) rotate(var(--rot));
-            }
-        }
-        .confetti-star {
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
-            animation: starBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        /* Dekorasi awan lembut di latar belakang */
-        .cloud-bg {
-            position: fixed;
-            pointer-events: none;
-            opacity: 0.55;
-            z-index: 0;
-        }
-    </style>
+    .empty-slot {
+      border-style: dashed;
+    }
+  </style>
 </head>
-<body>
+<body class="w-full h-full flex flex-col bg-gradient-to-b from-sky-50 via-blue-50 to-indigo-50 text-slate-800">
 
-    <!-- Dekorasi Awan Latar -->
-    <svg class="cloud-bg top-6 -left-6 w-32 sm:w-44 text-white" viewBox="0 0 200 100" fill="currentColor" aria-hidden="true">
-        <path d="M40 80h115c20 0 35-14 35-32 0-16-12-30-28-32C155 6 142 0 128 0c-16 0-30 9-37 22-4-2-9-3-14-3-17 0-31 13-32 30C28 51 15 64 15 79c0 1 1 1 25 1z"/>
-    </svg>
-    <svg class="cloud-bg bottom-10 -right-8 w-36 sm:w-52 text-white" viewBox="0 0 200 100" fill="currentColor" aria-hidden="true">
-        <path d="M40 80h115c20 0 35-14 35-32 0-16-12-30-28-32C155 6 142 0 128 0c-16 0-30 9-37 22-4-2-9-3-14-3-17 0-31 13-32 30C28 51 15 64 15 79c0 1 1 1 25 1z"/>
-    </svg>
-
-    <!-- ==========================================
-         LAYAR 1: HOME (MENU UTAMA)
-         ========================================== -->
-    <main id="screen-home" class="screen z-10 px-4 py-3 sm:px-8 sm:py-5 md:px-10 md:py-6 justify-between">
-        
-        <!-- Header Utama -->
-        <header class="flex items-center justify-between w-full max-w-5xl mx-auto pt-1 pb-2 shrink-0">
-            <div class="flex items-center gap-2.5 sm:gap-3.5">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md flex items-center justify-center border-2 border-sky-200 animate-float">
-                    <!-- Ikon Bintang & Pelangi -->
-                    <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 48 48" fill="none">
-                        <path d="M6 34C6 24.059 14.059 16 24 16C33.941 16 42 24.059 42 34" stroke="#F43F5E" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M12 34C12 27.373 17.373 22 24 22C30.627 22 36 27.373 36 34" stroke="#FBBF24" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M18 34C18 30.686 20.686 28 24 28C27.314 28 30 30.686 30 34" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M24 4L26.2 9.4L32 9.9L27.6 13.7L28.9 19.4L24 16.4L19.1 19.4L20.4 13.7L16 9.9L21.8 9.4L24 4Z" fill="#FACC15" stroke="#D97706" stroke-width="1.5" stroke-linejoin="round"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 leading-none tracking-tight">
-                        Ruang Main
-                    </h1>
-                    <p class="text-xs sm:text-sm font-medium text-sky-700 mt-0.5">
-                        Pilih permainan yang kamu suka!
-                    </p>
-                </div>
-            </div>
-
-            <!-- Tombol Pengaturan Terkunci (Tekan & Tahan 1.5 detik) -->
-            <div class="relative flex items-center">
-                <button id="btn-settings-hold"
-                    type="button"
-                    aria-label="Pengaturan Orang Tua dan Terapis (Tekan tahan 1,5 detik)"
-                    class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/90 border-2 border-slate-200 shadow-md flex items-center justify-center text-slate-600 active:scale-95 transition-transform">
-                    
-                    <!-- Ring Progress saat ditekan tahan -->
-                    <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 48 48">
-                        <circle id="hold-progress-circle"
-                            cx="24" cy="24" r="21"
-                            fill="none"
-                            stroke="#0EA5E9"
-                            stroke-width="3.5"
-                            stroke-dasharray="132"
-                            stroke-dashoffset="132"
-                            stroke-linecap="round" />
-                    </svg>
-
-                    <!-- Ikon Gerigi + Gembok Kecil -->
-                    <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
-                    <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center shadow-sm">
-                        <svg class="w-2.5 h-2.5 text-amber-900" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3H9V7z"/>
-                        </svg>
-                    </span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Tooltip instruksi singkat saat tombol gerigi hanya di-tap singkat -->
-        <div id="hold-toast" class="fixed top-20 right-4 z-50 bg-slate-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-            Tahan ikon gerigi selama 1,5 detik 🔒
-        </div>
-
-        <!-- Grid 4 Kartu Game Besar (HP: 2 kolom, Tablet: 2x2 lega) -->
-        <section class="flex-1 w-full max-w-5xl mx-auto flex items-center justify-center py-2">
-            <div class="grid grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6 md:gap-7 w-full h-full max-h-[600px]">
-                
-                <!-- 1. Balap Abjad -->
-                <button type="button"
-                    data-game-id="balap-abjad"
-                    class="game-card-btn toy-card card-blue rounded-[2rem] sm:rounded-[2.5rem] p-4 sm:p-6 flex flex-col items-center justify-center text-white min-h-[130px] border-4 border-white/40 cursor-pointer">
-                    <div class="w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 mb-2 sm:mb-3 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center shadow-inner">
-                        <span class="text-4xl sm:text-6xl md:text-7xl leading-none select-none">🏎️</span>
-                    </div>
-                    <span class="text-lg sm:text-2xl md:text-3xl font-bold tracking-wide drop-shadow-sm text-center leading-tight">
-                        Balap Abjad
-                    </span>
-                    <span class="mt-1 text-xs sm:text-sm font-semibold bg-white/25 px-3 py-0.5 rounded-full">
-                        Huruf A – Z
-                    </span>
-                </button>
-
-                <!-- 2. Menara Abjad -->
-                <button type="button"
-                    data-game-id="menara-abjad"
-                    class="game-card-btn toy-card card-purple rounded-[2rem] sm:rounded-[2.5rem] p-4 sm:p-6 flex flex-col items-center justify-center text-white min-h-[130px] border-4 border-white/40 cursor-pointer">
-                    <div class="w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 mb-2 sm:mb-3 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center shadow-inner">
-                        <span class="text-4xl sm:text-6xl md:text-7xl leading-none select-none">🚀</span>
-                    </div>
-                    <span class="text-lg sm:text-2xl md:text-3xl font-bold tracking-wide drop-shadow-sm text-center leading-tight">
-                        Menara Abjad
-                    </span>
-                    <span class="mt-1 text-xs sm:text-sm font-semibold bg-white/25 px-3 py-0.5 rounded-full">
-                        Susun Balok
-                    </span>
-                </button>
-
-                <!-- 3. Puzzle Seru -->
-                <button type="button"
-                    data-game-id="puzzle-seru"
-                    class="game-card-btn toy-card card-green rounded-[2rem] sm:rounded-[2.5rem] p-4 sm:p-6 flex flex-col items-center justify-center text-white min-h-[130px] border-4 border-white/40 cursor-pointer">
-                    <div class="w-16 h-16 sm:w-24 sm:h-24 md:w-28 md:h-28 mb-2 sm:mb-3 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center shadow-inner">
-                        <span class="text-4xl sm:text-6xl md:text-7xl leading-none select-none">🧩</span>
-                    </div>
-                    <span class="text-lg sm:text-2xl md:text-3xl font-bold tracking-wide drop-shadow-sm text-center leading-tight">
-                        Puzzle Seru
-                    </span>
-                    <span class="mt-1 text-xs sm:text-sm font-semibold bg-white/25 px-3 py-0.5 rounded-full">
-                        Pasang Gambar
-                    </span>
-                </button>
-
-                <!-- 4. Tebak & Hitung -->
-                <button type="button"
-                    data-game-id="tebak-hitung"
-                    class="game-card-btn toy-card card-orange rounded-[2rem] sm:rounded-[2.5rem] p-4 sm:p-6 flex flex-col items-center justify-center text-white min-h-[130px] border-4 border-white/40 cursor-pointer">
-                    <div class="w-16 h-16 sm:w-24 sm:h-28 md:w-28 md:h-28 mb-2 sm:mb-3 rounded-3xl bg-white/25 backdrop-blur-xs flex items-center justify-center shadow-inner">
-                        <span class="text-4xl sm:text-6xl md:text-7xl leading-none select-none">🦁</span>
-                    </div>
-                    <span class="text-lg sm:text-2xl md:text-3xl font-bold tracking-wide drop-shadow-sm text-center leading-tight">
-                        Tebak & Hitung
-                    </span>
-                    <span class="mt-1 text-xs sm:text-sm font-semibold bg-white/25 px-3 py-0.5 rounded-full">
-                        Suara & 1-2-3
-                    </span>
-                </button>
-
-            </div>
-        </section>
-
-        <!-- Footer Ringkas Ramah Anak -->
-        <footer class="w-full max-w-5xl mx-auto flex items-center justify-center pt-1 pb-1 shrink-0">
-            <div class="bg-white/75 backdrop-blur-sm border border-sky-200 px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2">
-                <span class="text-base" id="footer-sound-badge">🔊</span>
-                <span class="text-xs sm:text-sm font-semibold text-slate-600">
-                    Ketuk kotak warna untuk mulai bermain
-                </span>
-            </div>
-        </footer>
-    </main>
-
-    <!-- ==========================================
-         LAYAR 2: ARENA GAME SEMENTARA (PLACEHOLDER)
-         ========================================== -->
-    <section id="screen-game" class="screen hidden-screen z-20 px-4 py-3 sm:px-8 sm:py-5">
-        
-        <!-- Bar Navigasi Atas (Tombol Home Konsisten di Pojok Kiri Atas) -->
-        <div class="flex items-center justify-between w-full max-w-5xl mx-auto shrink-0">
-            <button id="btn-back-home"
-                type="button"
-                class="btn-toy-white flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl border-2 border-slate-200 text-slate-700 font-bold text-base sm:text-lg cursor-pointer">
-                <span class="text-xl sm:text-2xl">🏠</span>
-                <span>Menu</span>
-            </button>
-
-            <div id="game-badge-pill" class="px-4 py-1.5 rounded-full bg-white/80 border-2 border-slate-200 text-slate-600 font-semibold text-xs sm:text-sm shadow-sm">
-                Area Uji Coba
-            </div>
-        </div>
-
-        <!-- Konten Utama Arena Sementara -->
-        <div class="flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto text-center px-2">
-            <div id="active-game-card" class="w-full bg-white/95 rounded-[2.5rem] p-6 sm:p-10 shadow-xl border-4 border-sky-200 flex flex-col items-center">
-                
-                <div id="active-game-icon-wrap" class="w-28 h-28 sm:w-36 sm:h-36 rounded-[2rem] bg-sky-100 flex items-center justify-center mb-4 sm:mb-6 shadow-inner animate-float">
-                    <span id="active-game-icon" class="text-6xl sm:text-7xl select-none">🏎️</span>
-                </div>
-
-                <h2 id="active-game-title" class="text-3xl sm:text-4xl font-bold text-slate-800 mb-2">
-                    Balap Abjad
-                </h2>
-
-                <p id="active-game-desc" class="text-base sm:text-lg font-medium text-slate-600 mb-6 sm:mb-8 leading-relaxed">
-                    Siap dimasukkan game <strong class="text-sky-600">Balap Abjad</strong>!
-                </p>
-
-                <!-- Tombol Interaktif Uji Suara & Konfeti -->
-                <button id="btn-test-star"
-                    type="button"
-                    class="btn-toy-amber w-full max-w-xs py-4 px-6 rounded-3xl text-amber-950 font-bold text-lg sm:text-xl flex items-center justify-center gap-2 border-2 border-yellow-200 cursor-pointer">
-                    <span>Uji Suara & Bintang</span>
-                    <span class="text-2xl">⭐</span>
-                </button>
-            </div>
-        </div>
-
-        <div class="h-4 shrink-0"></div>
-    </section>
-
-    <!-- ==========================================
-         MODAL PENGATURAN ORANG TUA / TERAPIS
-         ========================================== -->
-    <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200">
-        <div class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl border-4 border-sky-100 overflow-hidden transform scale-95 transition-transform duration-200" id="settings-modal-box">
-            
-            <!-- Header Modal -->
-            <div class="bg-sky-50 px-6 py-4 flex items-center justify-between border-b border-sky-100">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-2xl">⚙️</span>
-                    <div>
-                        <h3 class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">Pengaturan</h3>
-                        <p class="text-xs font-medium text-slate-500">Khusus Orang Tua / Terapis</p>
-                    </div>
-                </div>
-                <button id="btn-close-settings"
-                    type="button"
-                    aria-label="Tutup pengaturan"
-                    class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600 font-bold text-lg active:scale-95">
-                    ✕
-                </button>
-            </div>
-
-            <!-- Isi Modal -->
-            <div class="p-6 space-y-5">
-                
-                <!-- Toggle 1: Efek Suara -->
-                <div class="flex items-center justify-between gap-4">
-                    <div>
-                        <div class="font-bold text-slate-800 text-base">Efek Suara Tombol</div>
-                        <div class="text-xs text-slate-500">Suara "pop" & nada ceria saat disentuh</div>
-                    </div>
-                    <button id="toggle-sfx"
-                        type="button"
-                        role="switch"
-                        aria-checked="true"
-                        class="w-14 h-8 rounded-full bg-emerald-500 p-1 transition-colors flex items-center cursor-pointer">
-                        <span class="toggle-knob w-6 h-6 rounded-full bg-white shadow-md transform translate-x-6 transition-transform"></span>
-                    </button>
-                </div>
-
-                <!-- Toggle 2: Suara Bacaan Nama Game -->
-                <div class="flex items-center justify-between gap-4">
-                    <div>
-                        <div class="font-bold text-slate-800 text-base">Suara Bacaan (Indonesia)</div>
-                        <div class="text-xs text-slate-500">Membacakan nama game saat dipilih</div>
-                    </div>
-                    <button id="toggle-tts"
-                        type="button"
-                        role="switch"
-                        aria-checked="true"
-                        class="w-14 h-8 rounded-full bg-emerald-500 p-1 transition-colors flex items-center cursor-pointer">
-                        <span class="toggle-knob w-6 h-6 rounded-full bg-white shadow-md transform translate-x-6 transition-transform"></span>
-                    </button>
-                </div>
-
-                <hr class="border-slate-100">
-
-                <!-- Info Layar Penuh (Add to Home Screen) -->
-                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
-                    <div class="font-bold text-amber-900 text-sm mb-1 flex items-center gap-1.5">
-                        <span>📱</span> Mode Aplikasi (Layar Penuh)
-                    </div>
-                    <p class="text-xs text-amber-800 leading-relaxed">
-                        Buka di <strong>Chrome (Android)</strong> atau <strong>Safari (iPad/iPhone)</strong>, lalu ketuk menu <strong>Bagikan / Titik Tiga</strong> → pilih <strong>"Tambahkan ke Layar Utama"</strong> agar tampil penuh seperti aplikasi tanpa bar browser.
-                    </p>
-                </div>
-
-                <button id="btn-save-close"
-                    type="button"
-                    class="w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-[0.98] text-white font-bold text-base shadow-md transition-all cursor-pointer">
-                    Selesai & Kembali
-                </button>
-            </div>
-        </div>
+  <!-- HEADER SEDERHANA -->
+  <header class="w-full px-4 pt-4 pb-2 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Ruang Main & Belajar</h1>
+      <p class="text-xs sm:text-sm font-semibold text-slate-500">Pilih game untuk mulai belajar</p>
     </div>
+    <span class="px-3 py-1 rounded-full bg-white border border-sky-200 text-sky-700 text-xs sm:text-sm font-bold shadow-sm">
+      10 Slot Game
+    </span>
+  </header>
 
-    <!-- ==========================================
-         LOGIKA JAVASCRIPT MODULAR
-         ========================================== -->
-    <script>
-        /**
-         * Konfigurasi Daftar Game
-         * Mudah ditambahkan atau diarahkan ke file HTML terpisah nantinya
-         * dengan mengisi properti `url` (misal: 'balap.html').
-         */
-        const GAME_REGISTRY = {
-            'mobil-mancing': {
-                id: 'mobil-mancing',
-                title: 'Mobil mancing sambil membaca',
-                speech: 'Mobil Mancing! Ayo belajar membaca.',
-                icon: '🎣',
-                bgClass: 'bg-blue-100',
-                accentText: 'text-blue-600',
-                borderClass: 'border-blue-300',
-                badge: 'Mobil mancing sambil membaca',
-                url: 'mobilmancing.html'
-            },
-            'menara-abjad': {
-                id: 'menara-abjad',
-                title: 'Menara Abjad',
-                speech: 'Menara Abjad! Ayo susun balok huruf.',
-                icon: '🚀',
-                bgClass: 'bg-purple-100',
-                accentText: 'text-purple-600',
-                borderClass: 'border-purple-300',
-                badge: 'Susun Balok',
-                url: null
-            },
-            'puzzle-seru': {
-                id: 'puzzle-seru',
-                title: 'Puzzle Seru',
-                speech: 'Puzzle Seru! Ayo pasang potongan gambar.',
-                icon: '🧩',
-                bgClass: 'bg-emerald-100',
-                accentText: 'text-emerald-600',
-                borderClass: 'border-emerald-300',
-                badge: 'Pasang Gambar',
-                url: null
-            },
-            'tebak-hitung': {
-                id: 'tebak-hitung',
-                title: 'Tebak & Hitung',
-                speech: 'Tebak dan Hitung! Ayo dengar suara dan berhitung.',
-                icon: '🦁',
-                bgClass: 'bg-orange-100',
-                accentText: 'text-orange-600',
-                borderClass: 'border-orange-300',
-                badge: 'Suara & 1-2-3',
-                url: null
-            }
-        };
+  <!-- DAFTAR KARTU GAME GENERAL -->
+  <main class="flex-1 w-full overflow-y-auto px-4 pb-6 pt-2 sm:px-6">
+    <div id="gameGrid" class="card-grid max-w-6xl mx-auto"></div>
+  </main>
 
-        // Status Pengaturan (disimpan di localStorage agar tidak hilang saat di-refresh)
-        const appSettings = {
-            sfxEnabled: true,
-            ttsEnabled: true
-        };
+  <script>
+    /**
+     * =========================================================================
+     * DAFTAR GAME (GENERAL)
+     * Cukup ubah title (nama game), desc (gunanya), dan url (nama file HTML).
+     * Tidak perlu ganti icon, warna, atau desain tombol!
+     * =========================================================================
+     */
+    const GAMES = [
+      {
+        title: 'Mobil Mancing',
+        desc: 'Belajar membaca suku kata & kata sambil memancing ikan dan hiu di laut.',
+        url: 'mobilmancing.html'
+      },
+      {
+        title: 'Slot Game 2',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 3',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 4',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 5',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 6',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 7',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 8',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 9',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      },
+      {
+        title: 'Slot Game 10',
+        desc: 'Belum diisi. Arahkan url ke file HTML game berikutnya.',
+        url: ''
+      }
+    ];
 
-        try {
-            const saved = localStorage.getItem('ruangMainSettings');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (typeof parsed.sfxEnabled === 'boolean') appSettings.sfxEnabled = parsed.sfxEnabled;
-                if (typeof parsed.ttsEnabled === 'boolean') appSettings.ttsEnabled = parsed.ttsEnabled;
-            }
-        } catch (err) {
-            console.warn('Tidak dapat membaca localStorage:', err);
+    function renderGames() {
+      const grid = document.getElementById('gameGrid');
+      grid.innerHTML = '';
+
+      GAMES.forEach((game, index) => {
+        const isActive = Boolean(game.url && game.url.trim() !== '');
+
+        if (isActive) {
+          const link = document.createElement('a');
+          link.href = game.url;
+          link.className = 'btn-card flex flex-col justify-between p-4 rounded-2xl bg-white border-2 border-sky-400 border-b-sky-500 shadow-sm hover:bg-sky-50 text-left min-h-[132px] sm:min-h-[150px]';
+          link.innerHTML = `
+            <div>
+              <div class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold mb-2">
+                SIAP MAIN
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${game.title}</h2>
+              <p class="text-xs sm:text-sm font-medium text-slate-600 mt-1.5 leading-relaxed">${game.desc}</p>
+            </div>
+            <div class="mt-3 text-xs sm:text-sm font-bold text-sky-600">
+              Mainkan &rarr;
+            </div>
+          `;
+          grid.appendChild(link);
+        } else {
+          const box = document.createElement('div');
+          box.className = 'empty-slot flex flex-col justify-between p-4 rounded-2xl bg-white/60 border-2 border-slate-300 text-left min-h-[132px] sm:min-h-[150px] opacity-80';
+          box.innerHTML = `
+            <div>
+              <div class="inline-block px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold mb-2">
+                SLOT ${index + 1}
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-500 leading-snug">${game.title}</h2>
+              <p class="text-xs sm:text-sm font-medium text-slate-400 mt-1.5 leading-relaxed">${game.desc}</p>
+            </div>
+          `;
+          grid.appendChild(box);
         }
+      });
+    }
 
-        function saveSettings() {
-            try {
-                localStorage.setItem('ruangMainSettings', JSON.stringify(appSettings));
-            } catch (err) {
-                console.warn('Tidak dapat menyimpan localStorage:', err);
-            }
-            updateSoundBadge();
-        }
-
-        // ==========================================
-        // MODUL AUDIO (Web Audio API + SpeechSynthesis)
-        // ==========================================
-        let audioCtx = null;
-
-        function ensureAudioCtx() {
-            if (!audioCtx) {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (AudioContextClass) {
-                    audioCtx = new AudioContextClass();
-                }
-            }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume().catch(() => {});
-            }
-        }
-
-        // Efek suara 'Pop' ramah anak saat menekan tombol
-        function playPopSound() {
-            if (!appSettings.sfxEnabled) return;
-            try {
-                ensureAudioCtx();
-                if (!audioCtx) return;
-
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(420, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(680, audioCtx.currentTime + 0.08);
-
-                gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.15);
-            } catch (e) {}
-        }
-
-        // Efek suara 'Ding Ceria' (3 nada naik) untuk tombol Uji Bintang
-        function playChimeSound() {
-            if (!appSettings.sfxEnabled) return;
-            try {
-                ensureAudioCtx();
-                if (!audioCtx) return;
-
-                const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
-                notes.forEach((freq, idx) => {
-                    const start = audioCtx.currentTime + idx * 0.075;
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, start);
-
-                    gain.gain.setValueAtTime(0.16, start);
-                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
-
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(start);
-                    osc.stop(start + 0.32);
-                });
-            } catch (e) {}
-        }
-
-        // Pengucapan Bahasa Indonesia (SpeechSynthesis)
-        function speakText(text) {
-            if (!appSettings.ttsEnabled) return;
-            if (!('speechSynthesis' in window)) return;
-            try {
-                window.speechSynthesis.cancel();
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'id-ID';
-                utter.rate = 0.95; // Sedikit lebih tenang & jelas untuk anak
-                utter.pitch = 1.1;
-                window.speechSynthesis.speak(utter);
-            } catch (e) {}
-        }
-
-        // ==========================================
-        // NAVIGASI LAYAR & INTERAKSI KARTU GAME
-        // ==========================================
-        const screenHome = document.getElementById('screen-home');
-        const screenGame = document.getElementById('screen-game');
-        const btnBackHome = document.getElementById('btn-back-home');
-        const btnTestStar = document.getElementById('btn-test-star');
-
-        function openGame(gameId) {
-            const game = GAME_REGISTRY[gameId];
-            if (!game) return;
-
-            playPopSound();
-            speakText(game.speech);
-
-            // Jika nanti sudah dihubungkan ke file HTML eksternal
-            if (game.url) {
-                setTimeout(() => {
-                    window.location.href = game.url;
-                }, 250);
-                return;
-            }
-
-            // Isi tampilan placeholder arena game
-            const iconWrap = document.getElementById('active-game-icon-wrap');
-            const activeCard = document.getElementById('active-game-card');
-            document.getElementById('active-game-icon').textContent = game.icon;
-            document.getElementById('active-game-title').textContent = game.title;
-            document.getElementById('game-badge-pill').textContent = game.badge;
-            document.getElementById('active-game-desc').innerHTML =
-                `Siap dimasukkan game <strong class="${game.accentText}">${game.title}</strong>!`;
-
-            iconWrap.className = `w-28 h-28 sm:w-36 sm:h-36 rounded-[2rem] ${game.bgClass} flex items-center justify-center mb-4 sm:mb-6 shadow-inner animate-float`;
-            activeCard.className = `w-full bg-white/95 rounded-[2.5rem] p-6 sm:p-10 shadow-xl border-4 ${game.borderClass} flex flex-col items-center`;
-
-            // Transisi layar
-            screenHome.classList.add('hidden-screen');
-            screenGame.classList.remove('hidden-screen');
-        }
-
-        function goHome() {
-            playPopSound();
-            speakText('Kembali ke Menu Utama');
-            screenGame.classList.add('hidden-screen');
-            screenHome.classList.remove('hidden-screen');
-        }
-
-        // Pasang event listener ke semua kartu game
-        document.querySelectorAll('.game-card-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const gameId = btn.getAttribute('data-game-id');
-                openGame(gameId);
-            });
-        });
-
-        btnBackHome.addEventListener('click', goHome);
-
-        // Efek Konfeti Bintang saat menekan tombol "Uji Suara & Bintang"
-        function spawnStarConfetti(originX, originY) {
-            const symbols = ['⭐', '🌟', '✨', '🎉'];
-            const count = 14;
-
-            for (let i = 0; i < count; i++) {
-                const star = document.createElement('span');
-                star.className = 'confetti-star text-2xl sm:text-3xl';
-                star.textContent = symbols[i % symbols.length];
-
-                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-                const dist = 70 + Math.random() * 110;
-                const tx = Math.cos(angle) * dist;
-                const ty = Math.sin(angle) * dist - 30;
-                const rot = (Math.random() - 0.5) * 360;
-
-                star.style.left = `${originX}px`;
-                star.style.top = `${originY}px`;
-                star.style.setProperty('--tx', `${tx}px`);
-                star.style.setProperty('--ty', `${ty}px`);
-                star.style.setProperty('--rot', `${rot}deg`);
-
-                document.body.appendChild(star);
-                setTimeout(() => star.remove(), 950);
-            }
-        }
-
-        btnTestStar.addEventListener('click', (e) => {
-            playChimeSound();
-            speakText('Hebat! Suara dan bintang bekerja dengan baik!');
-            const rect = btnTestStar.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            spawnStarConfetti(cx, cy);
-        });
-
-        // ==========================================
-        // PENGATURAN TERKUNCI (HOLD 1.5 DETIK)
-        // ==========================================
-        const btnSettingsHold = document.getElementById('btn-settings-hold');
-        const holdCircle = document.getElementById('hold-progress-circle');
-        const holdToast = document.getElementById('hold-toast');
-        const settingsModal = document.getElementById('settings-modal');
-        const settingsModalBox = document.getElementById('settings-modal-box');
-
-        let holdTimer = null;
-        let toastTimer = null;
-        let holdCompleted = false;
-
-        function startHold(e) {
-            e.preventDefault();
-            holdCompleted = false;
-            ensureAudioCtx();
-
-            // Reset & mulai animasi lingkaran
-            holdCircle.style.transition = 'none';
-            holdCircle.style.strokeDashoffset = '132';
-            // Paksa reflow
-            holdCircle.getBoundingClientRect();
-            holdCircle.style.transition = 'stroke-dashoffset 1.5s linear';
-            holdCircle.style.strokeDashoffset = '0';
-
-            holdTimer = setTimeout(() => {
-                holdCompleted = true;
-                resetHoldVisual();
-                playPopSound();
-                openSettingsModal();
-            }, 1500);
-        }
-
-        function cancelHold() {
-            if (holdTimer) {
-                clearTimeout(holdTimer);
-                holdTimer = null;
-            }
-            if (!holdCompleted) {
-                resetHoldVisual();
-                showHoldHint();
-            }
-        }
-
-        function resetHoldVisual() {
-            holdCircle.style.transition = 'stroke-dashoffset 0.15s ease';
-            holdCircle.style.strokeDashoffset = '132';
-        }
-
-        function showHoldHint() {
-            holdToast.style.opacity = '1';
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                holdToast.style.opacity = '0';
-            }, 1800);
-        }
-
-        btnSettingsHold.addEventListener('pointerdown', startHold);
-        btnSettingsHold.addEventListener('pointerup', cancelHold);
-        btnSettingsHold.addEventListener('pointerleave', () => {
-            if (holdTimer) {
-                clearTimeout(holdTimer);
-                holdTimer = null;
-                resetHoldVisual();
-            }
-        });
-        btnSettingsHold.addEventListener('pointercancel', cancelHold);
-        btnSettingsHold.addEventListener('contextmenu', e => e.preventDefault());
-
-        // Modal Kontrol
-        function openSettingsModal() {
-            settingsModal.classList.remove('opacity-0', 'pointer-events-none');
-            settingsModalBox.classList.remove('scale-95');
-            settingsModalBox.classList.add('scale-100');
-        }
-
-        function closeSettingsModal() {
-            playPopSound();
-            settingsModal.classList.add('opacity-0', 'pointer-events-none');
-            settingsModalBox.classList.remove('scale-100');
-            settingsModalBox.classList.add('scale-95');
-        }
-
-        document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
-        document.getElementById('btn-save-close').addEventListener('click', closeSettingsModal);
-
-        // Toggle SFX & TTS
-        const toggleSfxBtn = document.getElementById('toggle-sfx');
-        const toggleTtsBtn = document.getElementById('toggle-tts');
-        const footerSoundBadge = document.getElementById('footer-sound-badge');
-
-        function renderToggle(btn, isOn) {
-            btn.setAttribute('aria-checked', String(isOn));
-            const knob = btn.querySelector('.toggle-knob');
-            if (isOn) {
-                btn.classList.remove('bg-slate-300');
-                btn.classList.add('bg-emerald-500');
-                knob.classList.add('translate-x-6');
-            } else {
-                btn.classList.remove('bg-emerald-500');
-                btn.classList.add('bg-slate-300');
-                knob.classList.remove('translate-x-6');
-            }
-        }
-
-        function updateSoundBadge() {
-            if (appSettings.sfxEnabled || appSettings.ttsEnabled) {
-                footerSoundBadge.textContent = '🔊';
-            } else {
-                footerSoundBadge.textContent = '🔇';
-            }
-        }
-
-        toggleSfxBtn.addEventListener('click', () => {
-            appSettings.sfxEnabled = !appSettings.sfxEnabled;
-            renderToggle(toggleSfxBtn, appSettings.sfxEnabled);
-            saveSettings();
-            if (appSettings.sfxEnabled) playPopSound();
-        });
-
-        toggleTtsBtn.addEventListener('click', () => {
-            appSettings.ttsEnabled = !appSettings.ttsEnabled;
-            renderToggle(toggleTtsBtn, appSettings.ttsEnabled);
-            saveSettings();
-            playPopSound();
-            if (appSettings.ttsEnabled) speakText('Suara bacaan aktif');
-        });
-
-        // Inisialisasi UI awal
-        window.addEventListener('DOMContentLoaded', () => {
-            renderToggle(toggleSfxBtn, appSettings.sfxEnabled);
-            renderToggle(toggleTtsBtn, appSettings.ttsEnabled);
-            updateSoundBadge();
-        });
-    </script>
+    renderGames();
+  </script>
 </body>
 </html>
