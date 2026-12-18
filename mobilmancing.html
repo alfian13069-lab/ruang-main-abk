@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mobil Mancing Hiu di Laut</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Pengaturan kunci 100vh tanpa scrollbar dan optimasi sentuhan anak */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background-color: #E0F4FF;
+    }
+
+    /* Tekstur kertas gambar krayon halus */
+    .crayon-paper {
+      background-image: 
+        radial-gradient(rgba(180, 160, 130, 0.12) 1px, transparent 0),
+        radial-gradient(rgba(120, 140, 160, 0.08) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* Gaya tombol 3D ceria seperti buku cerita / mainan anak */
+    .btn-chunky {
+      border-bottom-width: 6px;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease, filter 0.15s ease;
+    }
+    .btn-chunky:active {
+      transform: translateY(4px);
+      border-bottom-width: 2px;
+    }
+
+    /* Animasi denyut lembut untuk tombol aksi utama */
+    @keyframes gentleBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .animate-gentle-bounce {
+      animation: gentleBounce 1.8s infinite ease-in-out;
+    }
+
+    /* Animasi pop muncul kartu belajar */
+    @keyframes cardPop {
+      0% { transform: scale(0.75) translateY(20px); opacity: 0; }
+      70% { transform: scale(1.03) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-card-pop {
+      animation: cardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animasi goyang lembut jika jawaban belum tepat */
+    @keyframes softWiggle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+    .animate-wiggle {
+      animation: softWiggle 0.4s ease-in-out;
+    }
+
+    /* Animasi sorotan suku kata saat dibacakan */
+    .syllable-active {
+      background-color: #FEF08A !important;
+      color: #B45309 !important;
+      border-color: #F59E0B !important;
+      transform: scale(1.12);
+    }
+  </style>
+</head>
+<body class="crayon-paper relative w-screen h-screen overflow-hidden flex flex-col justify-between">
+
+  <!-- CANVAS UTAMA: Adegan Laut, Matahari Pelangi, Mobil Ekskavator & Ikan -->
+  <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block z-0 cursor-pointer"></canvas>
+
+  <!-- HEADER / BAR ATAS: Judul, Skor Ember & Kontrol Cepat Guru/Terapis -->
+  <header class="relative z-10 w-full px-3 pt-2.5 sm:px-5 sm:pt-3 flex items-center justify-between gap-2 pointer-events-none">
+    
+    <!-- Kiri: Judul & Progress Tangkapan (Ember) -->
+    <div class="pointer-events-auto flex items-center gap-2 sm:gap-3 bg-white/90 backdrop-blur-sm border-3 border-amber-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-md">
+      <!-- Ikon Ember Merah SVG -->
+      <div class="w-8 h-8 sm:w-10 sm:h-10 flex-shrink-0 flex items-center justify-center bg-red-100 rounded-xl border-2 border-red-300">
+        <svg viewBox="0 0 48 48" class="w-6 h-6 sm:w-7 sm:h-7">
+          <path d="M12 16 L36 16 L32 40 C31.5 42 29.5 43 24 43 C18.5 43 16.5 42 16 40 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.5" stroke-linejoin="round"/>
+          <ellipse cx="24" cy="16" rx="12" ry="3.5" fill="#FCA5A5" stroke="#7F1D1D" stroke-width="2.5"/>
+          <path d="M13 16 C13 7, 35 7, 35 16" fill="none" stroke="#4B5563" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-lg font-bold text-slate-800 leading-tight">Mobil Mancing Hiu</h1>
+        <!-- Indikator Bintang / Ikan 1 - 5 -->
+        <div id="scoreDots" class="flex items-center gap-1 mt-0.5" aria-label="Jumlah tangkapan">
+          <!-- Diisi otomatis lewat JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Kanan: Pengaturan Cepat Guru / Terapis (Rapi & Tidak Memakan Ruang) -->
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2 bg-white/90 backdrop-blur-sm border-2 border-sky-300 rounded-2xl p-1.5 shadow-md">
+      <!-- Toggle Mode Belajar -->
+      <button id="btnToggleMode" onclick="toggleLearningMode()" 
+        class="flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm border border-sky-300 transition active:scale-95"
+        title="Ganti Mode Belajar Membaca">
+        <span id="modeIcon">📖</span>
+        <span id="modeLabel">Suku Kata</span>
+      </button>
+
+      <!-- Toggle Suara -->
+      <button id="btnToggleSound" onclick="toggleSound()" 
+        class="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition active:scale-95"
+        title="Hidupkan / Matikan Suara">
+        <span id="soundIcon" class="text-base sm:text-lg">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- AREA PETUNJUK SINGKAT DI TENGAH ATAS (Non-intrusif) -->
+  <div id="hintBanner" class="relative z-10 mx-auto mt-1 pointer-events-none transition-all duration-300">
+    <div class="bg-white/90 border-2 border-emerald-400 rounded-full px-4 py-1 sm:px-5 sm:py-1.5 shadow-sm flex items-center gap-2">
+      <span id="hintEmoji" class="text-base sm:text-xl">🎣</span>
+      <p id="hintText" class="text-xs sm:text-base font-bold text-slate-800 tracking-wide">
+        Tekan tombol hijau untuk turunkan kail!
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL / KARTU BELAJAR MEMBACA (Muncul saat berhasil menarik tangkapan) -->
+  <div id="readingModal" class="hidden fixed inset-0 z-30 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div id="readingCard" class="w-full max-w-lg bg-[#FFFDF7] border-4 border-amber-400 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col items-center text-center relative animate-card-pop">
+      
+      <!-- Badge Jenis Tangkapan -->
+      <div id="catchBadge" class="px-3.5 py-1 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2">
+        🎉 Tangkapan Baru!
+      </div>
+
+      <!-- Ilustrasi SVG Besar Tangkapan -->
+      <div id="catchIllustration" class="w-28 h-24 sm:w-36 sm:h-28 my-1 flex items-center justify-center bg-sky-50 rounded-2xl border-2 border-sky-200 p-2">
+        <!-- SVG dirender dinamis oleh JS -->
+      </div>
+
+      <!-- KONTEN MODE 1: BACA SUKU KATA & KATA PENUH -->
+      <div id="modeSyllableView" class="w-full flex flex-col items-center mt-2">
+        <p class="text-xs sm:text-sm font-bold text-slate-500 mb-1.5">Ayo baca bersama-sama:</p>
+        
+        <!-- Kotak Pemenggalan Suku Kata -->
+        <div id="syllableBoxes" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 my-1">
+          <!-- Suku kata dirender dinamis -->
+        </div>
+
+        <!-- Kata Utuh Besar -->
+        <div id="fullWordDisplay" class="mt-2 text-2xl sm:text-4xl font-black text-slate-800 tracking-wider bg-emerald-50 border-2 border-emerald-300 rounded-2xl px-6 py-1.5">
+          I - KAN HI - U
+        </div>
+
+        <!-- Tombol Speaker (Eja Suku Kata & Baca Kata) -->
+        <div class="flex items-center justify-center gap-3 mt-3 w-full">
+          <button onclick="speakCurrentSyllables()" 
+            class="btn-chunky flex-1 max-w-[200px] py-2.5 px-3 rounded-2xl bg-sky-400 hover:bg-sky-500 border-sky-600 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md">
+            <span class="text-xl">🗣️</span> Eja Suku Kata
+          </button>
+          <button onclick="speakFullWord()" 
+            class="btn-chunky flex-1 max-w-[200px] py-2.5 px-3 rounded-2xl bg-amber-400 hover:bg-amber-500 border-amber-600 text-slate-900 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md">
+            <span class="text-xl">🔊</span> Baca Kata
+          </button>
+        </div>
+
+        <!-- Tombol Lanjut Masuk Ember -->
+        <button onclick="completeCatchAndContinue()" 
+          class="btn-chunky mt-4 w-full py-3 sm:py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-600 border-emerald-700 text-white font-black text-lg sm:text-xl flex items-center justify-center gap-2 shadow-lg">
+          <span>✅</span> Aku Bisa Baca! Simpan ke Ember
+        </button>
+      </div>
+
+      <!-- KONTEN MODE 2: MINI KUIS TEBAK KATA / LENGKAPI SUKU KATA -->
+      <div id="modeQuizView" class="hidden w-full flex flex-col items-center mt-2">
+        <div class="flex items-center gap-2 mb-1">
+          <p id="quizPromptText" class="text-sm sm:text-base font-extrabold text-slate-700">
+            Pilih kata yang sesuai gambar:
+          </p>
+          <button onclick="speakQuizPrompt()" class="w-9 h-9 rounded-full bg-amber-200 hover:bg-amber-300 border-2 border-amber-400 flex items-center justify-center text-lg active:scale-90" title="Dengarkan petunjuk">
+            🔊
+          </button>
+        </div>
+
+        <!-- Tampilan Kata Rumpang / Petunjuk -->
+        <div id="quizClueBox" class="my-1.5 px-5 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xl sm:text-3xl font-black text-amber-900 tracking-widest">
+          I - KAN  _ _ _
+        </div>
+
+        <!-- 3 Pilihan Jawaban Tombol Besar -->
+        <div id="quizOptions" class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full mt-2.5">
+          <!-- Tombol pilihan dirender JS -->
+        </div>
+
+        <!-- Pesan Umpan Balik Kuis -->
+        <div id="quizFeedback" class="h-7 mt-2 flex items-center justify-center text-sm sm:text-base font-extrabold text-emerald-700">
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL PERAYAAN SELESAI (5 Tangkapan Berhasil) -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#FFFDF7] border-4 border-emerald-400 rounded-3xl p-5 sm:p-7 shadow-2xl flex flex-col items-center text-center animate-card-pop">
+      <div class="text-5xl sm:text-6xl mb-2">🏆🦈🎉</div>
+      <h2 class="text-2xl sm:text-3xl font-black text-slate-800">Hebat Sekali!</h2>
+      <p class="text-sm sm:text-base font-bold text-slate-600 mt-1">
+        Ember merah sudah penuh! Kamu berhasil memancing dan membaca semua kata dengan lancar!
+      </p>
+
+      <!-- Ringkasan Kata yang Sudah Dibaca -->
+      <div id="learnedWordsList" class="flex flex-wrap justify-center gap-2 my-4">
+        <!-- Badge kata yang dipelajari -->
+      </div>
+
+      <button onclick="resetGame()" 
+        class="btn-chunky w-full py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-600 border-emerald-700 text-white font-black text-lg sm:text-xl flex items-center justify-center gap-2 shadow-lg">
+        <span>🔄</span> Main Lagi
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER / TOMBOL AKSI UTAMA DI BAGIAN BAWAH -->
+  <footer class="relative z-10 w-full px-4 pb-3 sm:pb-5 flex flex-col items-center justify-end pointer-events-none">
+    <button id="mainActionBtn" onclick="handleMainAction()" 
+      class="pointer-events-auto btn-chunky animate-gentle-bounce w-full max-w-sm sm:max-w-md py-3.5 sm:py-4 px-6 rounded-3xl bg-emerald-500 hover:bg-emerald-600 border-emerald-700 text-white font-black text-xl sm:text-2xl tracking-wide shadow-xl flex items-center justify-center gap-3">
+      <span id="actionBtnIcon" class="text-2xl sm:text-3xl">🎣</span>
+      <span id="actionBtnText">TURUNKAN KAIL</span>
+    </button>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * DATA MATERI BELAJAR MEMBACA (RAMAH ANAK & ANAK ABK)
+     * Berisi kata-kata kunci dari cerita komik mobil ekskavator memancing di laut.
+     * ============================================================================
+     */
+    const VOCABULARY_ITEMS = [
+      {
+        id: 'ikan_hiu',
+        word: 'IKAN HIU',
+        syllables: ['I', 'KAN', 'HI', 'U'],
+        spokenSyllables: ['I', 'kan', 'hi', 'u'],
+        spokenWord: 'Ikan Hiu',
+        clueTemplate: 'I - KAN  _ _ _',
+        correctOption: 'HIU',
+        distractors: ['AWAN', 'RODA'],
+        badge: '🦈 KEJUTAN BESAR! DAPAT IKAN HIU!',
+        fishType: 'shark',
+        color: '#64748B'
+      },
+      {
+        id: 'laut',
+        word: 'LAUT',
+        syllables: ['LA', 'UT'],
+        spokenSyllables: ['La', 'ut'],
+        spokenWord: 'Laut',
+        clueTemplate: 'LA - _ _',
+        correctOption: 'UT',
+        distractors: ['RI', 'BU'],
+        badge: '🌊 IKAN BIRU DARI TENGAH LAUT!',
+        fishType: 'blue_fish',
+        color: '#0284C7'
+      },
+      {
+        id: 'ombak',
+        word: 'OMBAK',
+        syllables: ['OM', 'BAK'],
+        spokenSyllables: ['Om', 'bak'],
+        spokenWord: 'Ombak',
+        clueTemplate: 'OM - _ _ _',
+        correctOption: 'BAK',
+        distractors: ['KAN', 'BIL'],
+        badge: '💦 CIPRATAN OMBAK LAUT!',
+        fishType: 'orange_fish',
+        color: '#F97316'
+      },
+      {
+        id: 'kail',
+        word: 'KAIL',
+        syllables: ['KA', 'IL'],
+        spokenSyllables: ['Ka', 'il'],
+        spokenWord: 'Kail',
+        clueTemplate: 'KA - _ _',
+        correctOption: 'IL',
+        distractors: ['UT', 'RI'],
+        badge: '🪝 TARIKAN KAIL MANTAP!',
+        fishType: 'crab',
+        color: '#EF4444'
+      },
+      {
+        id: 'mobil',
+        word: 'MOBIL',
+        syllables: ['MO', 'BIL'],
+        spokenSyllables: ['Mo', 'bil'],
+        spokenWord: 'Mobil',
+        clueTemplate: 'MO - _ _ _',
+        correctOption: 'BIL',
+        distractors: ['BAK', 'HIU'],
+        badge: '🚜 MOBIL MANCING HEBAT!',
+        fishType: 'yellow_fish',
+        color: '#EAB308'
+      },
+      {
+        id: 'tarik',
+        word: 'TARIK',
+        syllables: ['TA', 'RIK'],
+        spokenSyllables: ['Ta', 'rik'],
+        spokenWord: 'Tarik',
+        clueTemplate: 'TA - _ _ _',
+        correctOption: 'RIK',
+        distractors: ['UT', 'KAN'],
+        badge: '💪 SRET! TARIK KAILNYA!',
+        fishType: 'purple_fish',
+        color: '#8B5CF6'
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * STATE PERMAINAN
+     * ============================================================================
+     */
+    const TARGET_CATCHES = 5;
+    let gameState = {
+      phase: 'IDLE', // 'IDLE' | 'LOWERING' | 'WAITING_BITE' | 'BITING' | 'REELING' | 'READING' | 'VICTORY'
+      learningMode: 'SYLLABLE', // 'SYLLABLE' (Baca Suku Kata) | 'QUIZ' (Tebak Kata)
+      soundEnabled: true,
+      catchesCount: 0,
+      caughtHistory: [],
+      deckQueue: [],
+      currentItem: null,
+      hookProgress: 0, // 0 = di atas ujung crane, 1 = masuk dalam laut
+      biteTimer: 0,
+      biteTargetTime: 0,
+      splashParticles: [],
+      confettiParticles: [],
+      bubbles: [],
+      clouds: [],
+      swimmingCreatures: [],
+      waveOffset: 0,
+      excavatorBounce: 0,
+      hookShake: 0,
+      sretEffectAlpha: 0,
+      hornEffectAlpha: 0,
+      quizAnswered: false
+    };
+
+    /**
+     * ============================================================================
+     * AUDIO ENGINE (WEB AUDIO API SINTETIS + WEB SPEECH API id-ID)
+     * Tidak bergantung pada file eksternal agar cepat & bebas error.
+     * ============================================================================
+     */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Efek suara cipratan air ("Splash / Sret!")
+    function playSplashSound() {
+      if (!gameState.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const duration = 0.35;
+      const bufferSize = audioCtx.sampleRate * duration;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.1));
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(600, audioCtx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + duration);
+      filter.Q.value = 1.5;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start();
+    }
+
+    // Efek suara katrol / tarikan joran naik
+    function playReelSound() {
+      if (!gameState.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      for (let i = 0; i < 6; i++) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280 + i * 75, now + i * 0.065);
+        gain.gain.setValueAtTime(0.16, now + i * 0.065);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.055);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.065);
+        osc.stop(now + i * 0.065 + 0.06);
+      }
+    }
+
+    // Efek suara klakson mobil lucu ("Tit-tit!") saat ikan menyambar
+    function playHornSound() {
+      if (!gameState.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      [0, 0.16].forEach((offset) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now + offset);
+        osc.frequency.setValueAtTime(550, now + offset + 0.04);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1600;
+
+        gain.gain.setValueAtTime(0.18, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.13);
+      });
+    }
+
+    // Efek suara fanfare ceria saat berhasil membaca / menjawab benar
+    function playSuccessFanfare() {
+      if (!gameState.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      const now = audioCtx.currentTime;
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.22, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.26);
+      });
+    }
+
+    // Efek suara dorongan lembut saat jawaban belum tepat
+    function playGentleTryAgainSound() {
+      if (!gameState.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.linearRampToValueAtTime(260, now + 0.22);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+
+    // Pembaca Suara Bahasa Indonesia (Web Speech API)
+    function speakIndonesian(text, rate = 0.85, onEndCallback = null) {
+      if (!gameState.soundEnabled) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.rate = rate;
+      utterance.pitch = 1.12; // Nada sedikit ramah dan hangat untuk anak
+
+      // Cari suara bahasa Indonesia jika tersedia di perangkat
+      const voices = window.speechSynthesis.getVoices();
+      const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+      if (idVoice) {
+        utterance.voice = idVoice;
+      }
+
+      if (onEndCallback) {
+        utterance.onend = onEndCallback;
+        utterance.onerror = onEndCallback;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Muat daftar suara sejak awal
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    /**
+     * ============================================================================
+     * INISIALISASI & PENGATURAN KARTU BACAAN
+     * ============================================================================
+     */
+    function prepareDeck() {
+      // Pastikan IKAN HIU muncul di giliran pertama atau kedua agar anak langsung antusias!
+      const sharkItem = VOCABULARY_ITEMS[0];
+      const others = VOCABULARY_ITEMS.slice(1).sort(() => Math.random() - 0.5);
+      // Susun: 1 ikan biasa dulu untuk pemanasan, lalu IKAN HIU di tangkapan ke-2, lalu acak
+      gameState.deckQueue = [others[0], sharkItem, ...others.slice(1)];
+    }
+
+    function getNextVocabularyItem() {
+      if (gameState.deckQueue.length === 0) {
+        prepareDeck();
+      }
+      return gameState.deckQueue.shift();
+    }
+
+    function updateScoreDotsUI() {
+      const container = document.getElementById('scoreDots');
+      container.innerHTML = '';
+      for (let i = 0; i < TARGET_CATCHES; i++) {
+        const isFilled = i < gameState.catchesCount;
+        const dot = document.createElement('span');
+        dot.className = `inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 ${
+          isFilled
+            ? 'bg-amber-400 text-amber-950 border-2 border-amber-600 scale-110 shadow-sm'
+            : 'bg-slate-200 text-slate-400 border border-slate-300'
+        }`;
+        dot.textContent = isFilled ? '🐟' : (i + 1);
+        container.appendChild(dot);
+      }
+    }
+
+    function toggleLearningMode() {
+      initAudio();
+      gameState.learningMode = gameState.learningMode === 'SYLLABLE' ? 'QUIZ' : 'SYLLABLE';
+      const iconEl = document.getElementById('modeIcon');
+      const labelEl = document.getElementById('modeLabel');
+
+      if (gameState.learningMode === 'SYLLABLE') {
+        iconEl.textContent = '📖';
+        labelEl.textContent = 'Suku Kata';
+      } else {
+        iconEl.textContent = '🧩';
+        labelEl.textContent = 'Tebak Kata';
+      }
+
+      // Jika modal baca sedang terbuka, perbarui tampilannya langsung
+      if (gameState.phase === 'READING' && gameState.currentItem) {
+        renderReadingModalContent();
+      }
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      const soundIcon = document.getElementById('soundIcon');
+      soundIcon.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      if (!gameState.soundEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      } else {
+        playHornSound();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * KONTROL ALUR MANCING (TOMBOL UTAMA & KLIK LAUT)
+     * ============================================================================
+     */
+    function updateMainButtonUI() {
+      const btn = document.getElementById('mainActionBtn');
+      const icon = document.getElementById('actionBtnIcon');
+      const text = document.getElementById('actionBtnText');
+      const hintText = document.getElementById('hintText');
+      const hintEmoji = document.getElementById('hintEmoji');
+
+      btn.classList.remove(
+        'bg-emerald-500', 'hover:bg-emerald-600', 'border-emerald-700',
+        'bg-amber-400', 'hover:bg-amber-500', 'border-amber-600', 'text-slate-900',
+        'bg-red-500', 'hover:bg-red-600', 'border-red-700', 'text-white',
+        'bg-sky-500', 'hover:bg-sky-600', 'border-sky-700',
+        'animate-gentle-bounce', 'opacity-80'
+      );
+
+      if (gameState.phase === 'IDLE') {
+        btn.classList.add('bg-emerald-500', 'hover:bg-emerald-600', 'border-emerald-700', 'text-white', 'animate-gentle-bounce');
+        icon.textContent = '🎣';
+        text.textContent = 'TURUNKAN KAIL';
+        hintEmoji.textContent = '🚜';
+        hintText.textContent = 'Tekan tombol hijau atau sentuh laut!';
+      } else if (gameState.phase === 'LOWERING' || gameState.phase === 'WAITING_BITE') {
+        btn.classList.add('bg-sky-500', 'hover:bg-sky-600', 'border-sky-700', 'text-white', 'opacity-90');
+        icon.textContent = '🌊';
+        text.textContent = 'MENUNGGU IKAN...';
+        hintEmoji.textContent = '👀';
+        hintText.textContent = 'Sst... kail sudah di laut, tunggu ikan datang!';
+      } else if (gameState.phase === 'BITING') {
+        btn.classList.add('bg-red-500', 'hover:bg-red-600', 'border-red-700', 'text-white', 'animate-gentle-bounce');
+        icon.textContent = '💪';
+        text.textContent = 'TARIK KAIL!';
+        hintEmoji.textContent = '⚡';
+        hintText.textContent = 'SRET! Ikan menyambar! Cepat tekan TARIK KAIL!';
+      } else if (gameState.phase === 'REELING') {
+        btn.classList.add('bg-amber-400', 'border-amber-600', 'text-slate-900');
+        icon.textContent = '⬆️';
+        text.textContent = 'MENARIK...';
+        hintEmoji.textContent = '🎉';
+        hintText.textContent = 'Hore! Hampir sampai atas!';
+      }
+    }
+
+    function handleMainAction() {
+      initAudio();
+      if (gameState.phase === 'IDLE') {
+        startLoweringHook();
+      } else if (gameState.phase === 'BITING') {
+        startReelingHook();
+      } else if (gameState.phase === 'WAITING_BITE') {
+        // Jika anak menekan saat menunggu, percepat ikan menyambar agar anak tidak frustrasi
+        gameState.biteTimer = gameState.biteTargetTime;
+      }
+    }
+
+    function startLoweringHook() {
+      gameState.phase = 'LOWERING';
+      gameState.currentItem = getNextVocabularyItem();
+      gameState.biteTimer = 0;
+      gameState.biteTargetTime = 1.1; // Waktu tunggu singkat ramah anak (~1.1 detik)
+      updateMainButtonUI();
+    }
+
+    function triggerFishBite() {
+      gameState.phase = 'BITING';
+      gameState.hookShake = 1.0;
+      gameState.sretEffectAlpha = 1.0;
+      gameState.hornEffectAlpha = 1.0;
+      playSplashSound();
+      playHornSound();
+      spawnSplash(getHookScreenPosition().x, getSeaSurfaceY(), 14);
+      updateMainButtonUI();
+    }
+
+    function startReelingHook() {
+      gameState.phase = 'REELING';
+      playReelSound();
+      playSplashSound();
+      spawnSplash(getHookScreenPosition().x, getSeaSurfaceY(), 18);
+      updateMainButtonUI();
+    }
+
+    /**
+     * ============================================================================
+     * MODAL BELAJAR MEMBACA (SUKU KATA & TEBAK KATA)
+     * ============================================================================
+     */
+    function openReadingModal() {
+      gameState.phase = 'READING';
+      gameState.quizAnswered = false;
+      const modal = document.getElementById('readingModal');
+      modal.classList.remove('hidden');
+      renderReadingModalContent();
+
+      // Otomatis bacakan kata setelah jeda singkat agar anak langsung mendengar
+      setTimeout(() => {
+        if (gameState.phase === 'READING') {
+          if (gameState.learningMode === 'SYLLABLE') {
+            speakCurrentSyllables();
+          } else {
+            speakQuizPrompt();
+          }
+        }
+      }, 350);
+    }
+
+    function renderReadingModalContent() {
+      const item = gameState.currentItem;
+      if (!item) return;
+
+      document.getElementById('catchBadge').textContent = item.badge;
+      document.getElementById('catchIllustration').innerHTML = getCatchSVG(item.fishType);
+
+      const syllableView = document.getElementById('modeSyllableView');
+      const quizView = document.getElementById('modeQuizView');
+
+      if (gameState.learningMode === 'SYLLABLE') {
+        syllableView.classList.remove('hidden');
+        quizView.classList.add('hidden');
+
+        // Render kotak suku kata
+        const boxContainer = document.getElementById('syllableBoxes');
+        boxContainer.innerHTML = '';
+        item.syllables.forEach((syl, idx) => {
+          const span = document.createElement('span');
+          span.id = `syl-box-${idx}`;
+          span.className = 'px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl bg-white border-3 border-sky-400 text-2xl sm:text-4xl font-black text-sky-900 shadow-sm transition-all duration-200 cursor-pointer';
+          span.textContent = syl;
+          span.onclick = () => {
+            initAudio();
+            highlightSyllableBox(idx);
+            speakIndonesian(item.spokenSyllables[idx], 0.78);
+          };
+          boxContainer.appendChild(span);
+
+          if (idx < item.syllables.length - 1) {
+            const dash = document.createElement('span');
+            dash.className = 'text-2xl sm:text-3xl font-black text-slate-400';
+            dash.textContent = '-';
+            boxContainer.appendChild(dash);
+          }
+        });
+
+        document.getElementById('fullWordDisplay').textContent = item.word;
+      } else {
+        // Mode Tebak Kata / Lengkapi Suku Kata
+        syllableView.classList.add('hidden');
+        quizView.classList.remove('hidden');
+
+        document.getElementById('quizClueBox').textContent = item.clueTemplate;
+        document.getElementById('quizFeedback').textContent = '';
+
+        const options = [item.correctOption, ...item.distractors].sort(() => Math.random() - 0.5);
+        const optionsContainer = document.getElementById('quizOptions');
+        optionsContainer.innerHTML = '';
+
+        options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-chunky py-3 sm:py-4 px-2 rounded-2xl bg-white hover:bg-sky-50 border-3 border-sky-400 text-xl sm:text-2xl font-black text-slate-800 shadow-md transition';
+          btn.textContent = opt;
+          btn.onclick = () => handleQuizAnswer(btn, opt);
+          optionsContainer.appendChild(btn);
+        });
+      }
+    }
+
+    function highlightSyllableBox(index) {
+      document.querySelectorAll('[id^="syl-box-"]').forEach((el) => el.classList.remove('syllable-active'));
+      const target = document.getElementById(`syl-box-${index}`);
+      if (target) {
+        target.classList.add('syllable-active');
+        setTimeout(() => target.classList.remove('syllable-active'), 650);
+      }
+    }
+
+    function speakCurrentSyllables() {
+      initAudio();
+      const item = gameState.currentItem;
+      if (!item) return;
+
+      let idx = 0;
+      function speakNext() {
+        if (idx >= item.spokenSyllables.length || gameState.phase !== 'READING') {
+          // Setelah selesai mengeja suku kata, baca kata penuh
+          setTimeout(() => {
+            if (gameState.phase === 'READING') {
+              speakIndonesian(item.spokenWord, 0.85);
+            }
+          }, 250);
+          return;
+        }
+        highlightSyllableBox(idx);
+        const sylText = item.spokenSyllables[idx];
+        idx++;
+        speakIndonesian(sylText, 0.72, () => {
+          setTimeout(speakNext, 220);
+        });
+      }
+      speakNext();
+    }
+
+    function speakFullWord() {
+      initAudio();
+      if (!gameState.currentItem) return;
+      speakIndonesian(gameState.currentItem.spokenWord, 0.85);
+    }
+
+    function speakQuizPrompt() {
+      initAudio();
+      if (!gameState.currentItem) return;
+      speakIndonesian(`Lengkapi kata: ${gameState.currentItem.spokenWord}`, 0.85);
+    }
+
+    function handleQuizAnswer(buttonEl, selectedOption) {
+      initAudio();
+      if (gameState.quizAnswered) return;
+
+      const item = gameState.currentItem;
+      const feedbackEl = document.getElementById('quizFeedback');
+
+      if (selectedOption === item.correctOption) {
+        gameState.quizAnswered = true;
+        buttonEl.classList.remove('bg-white', 'border-sky-400', 'text-slate-800');
+        buttonEl.classList.add('bg-emerald-500', 'border-emerald-700', 'text-white', 'scale-105');
+        document.getElementById('quizClueBox').textContent = item.word;
+        document.getElementById('quizClueBox').classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+
+        feedbackEl.className = 'h-7 mt-2 flex items-center justify-center text-base sm:text-lg font-black text-emerald-600';
+        feedbackEl.textContent = `🎉 Benar! Ini ${item.word}!`;
+
+        playSuccessFanfare();
+        spawnConfetti(window.innerWidth / 2, window.innerHeight / 2, 45);
+        speakIndonesian(`Hebat! ${item.spokenWord}!`, 0.9);
+
+        setTimeout(() => {
+          document.getElementById('quizClueBox').classList.remove('bg-emerald-100', 'border-emerald-500', 'text-emerald-900');
+          completeCatchAndContinue();
+        }, 1600);
+      } else {
+        buttonEl.classList.add('animate-wiggle', 'bg-rose-100', 'border-rose-400', 'text-rose-800');
+        feedbackEl.className = 'h-7 mt-2 flex items-center justify-center text-sm sm:text-base font-bold text-rose-600';
+        feedbackEl.textContent = 'Coba lagi ya, kamu pasti bisa! 😊';
+        playGentleTryAgainSound();
+        speakIndonesian('Coba lagi ya!', 0.9);
+        setTimeout(() => {
+          buttonEl.classList.remove('animate-wiggle');
+        }, 450);
+      }
+    }
+
+    function completeCatchAndContinue() {
+      initAudio();
+      playSuccessFanfare();
+      spawnConfetti(window.innerWidth * 0.65, window.innerHeight * 0.55, 35);
+
+      if (gameState.currentItem) {
+        gameState.caughtHistory.push(gameState.currentItem);
+      }
+      gameState.catchesCount++;
+      updateScoreDotsUI();
+
+      // Tutup modal baca
+      document.getElementById('readingModal').classList.add('hidden');
+      gameState.hookProgress = 0;
+
+      if (gameState.catchesCount >= TARGET_CATCHES) {
+        showVictoryModal();
+      } else {
+        gameState.phase = 'IDLE';
+        updateMainButtonUI();
+      }
+    }
+
+    function showVictoryModal() {
+      gameState.phase = 'VICTORY';
+      const modal = document.getElementById('victoryModal');
+      const listEl = document.getElementById('learnedWordsList');
+      listEl.innerHTML = '';
+
+      gameState.caughtHistory.forEach((item) => {
+        const badge = document.createElement('span');
+        badge.className = 'px-3 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-sm sm:text-base';
+        badge.textContent = `⭐ ${item.word}`;
+        listEl.appendChild(badge);
+      });
+
+      modal.classList.remove('hidden');
+      spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.35, 80);
+      playSuccessFanfare();
+      speakIndonesian('Hore! Kamu hebat sekali! Semua ikan dan hiu berhasil dipancing!', 0.9);
+    }
+
+    function resetGame() {
+      initAudio();
+      gameState.catchesCount = 0;
+      gameState.caughtHistory = [];
+      gameState.hookProgress = 0;
+      gameState.phase = 'IDLE';
+      prepareDeck();
+      updateScoreDotsUI();
+      document.getElementById('victoryModal').classList.add('hidden');
+      updateMainButtonUI();
+      playHornSound();
+    }
+
+    /**
+     * ============================================================================
+     * ILUSTRASI SVG UNTUK KARTU BACAAN
+     * ============================================================================
+     */
+    function getCatchSVG(type) {
+      if (type === 'shark') {
+        return `
+          <svg viewBox="0 0 140 100" class="w-full h-full">
+            <!-- Sirip punggung -->
+            <path d="M58 32 L72 10 L82 34 Z" fill="#64748B" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Badan Hiu -->
+            <path d="M18 52 C35 28, 88 26, 114 48 L132 34 L126 52 L134 68 L112 58 C88 76, 35 74, 18 52 Z" fill="#94A3B8" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Perut putih -->
+            <path d="M24 54 C45 68, 82 68, 106 55 C85 60, 45 60, 24 54 Z" fill="#F8FAFC"/>
+            <!-- Mulut & Gigi Zig-zag lucu -->
+            <path d="M26 52 Q42 64 56 54" fill="#FCA5A5" stroke="#1E293B" stroke-width="2.5"/>
+            <path d="M30 53 L34 58 L38 53 L42 58 L46 53 L50 57" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Mata besar ekspresif -->
+            <circle cx="38" cy="41" r="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+            <circle cx="36" cy="41" r="2.8" fill="#0F172A"/>
+          </svg>`;
+      }
+      if (type === 'crab') {
+        return `
+          <svg viewBox="0 0 140 100" class="w-full h-full">
+            <ellipse cx="70" cy="58" rx="32" ry="22" fill="#EF4444" stroke="#7F1D1D" stroke-width="3"/>
+            <path d="M40 46 C26 34, 24 22, 36 20 C42 26, 36 32, 42 36" fill="#EF4444" stroke="#7F1D1D" stroke-width="3" stroke-linecap="round"/>
+            <path d="M100 46 C114 34, 116 22, 104 20 C98 26, 104 32, 98 36" fill="#EF4444" stroke="#7F1D1D" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="58" cy="36" r="5" fill="#FFF" stroke="#7F1D1D" stroke-width="2.5"/>
+            <circle cx="58" cy="36" r="2" fill="#000"/>
+            <circle cx="82" cy="36" r="5" fill="#FFF" stroke="#7F1D1D" stroke-width="2.5"/>
+            <circle cx="82" cy="36" r="2" fill="#000"/>
+            <path d="M58 62 Q70 72 82 62" fill="none" stroke="#7F1D1D" stroke-width="3" stroke-linecap="round"/>
+          </svg>`;
+      }
+      const colorMap = {
+        blue_fish: ['#38BDF8', '#0369A1'],
+        orange_fish: ['#FB923C', '#9A3412'],
+        yellow_fish: ['#FACC15', '#854D0E'],
+        purple_fish: ['#C084FC', '#581C87']
+      };
+      const [fill, stroke] = colorMap[type] || ['#38BDF8', '#0369A1'];
+      return `
+        <svg viewBox="0 0 140 100" class="w-full h-full">
+          <path d="M95 50 L122 30 L116 50 L122 70 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="64" cy="50" rx="38" ry="24" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+          <circle cx="44" cy="44" r="6" fill="#FFFFFF" stroke="${stroke}" stroke-width="2.5"/>
+          <circle cx="42" cy="44" r="2.8" fill="#0F172A"/>
+          <path d="M36 56 Q46 64 56 56" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M62 26 Q72 14 78 27" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
+        </svg>`;
+    }
+
+    /**
+     * ============================================================================
+     * RENDERING HTML5 CANVAS (GAYA KRAYON & BUKU CERITA ANAK)
+     * ============================================================================
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 0;
+    let height = 0;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initBackgroundEntities();
+    }
+
+    function initBackgroundEntities() {
+      // Awan lembut
+      gameState.clouds = [
+        { x: width * 0.25, y: height * 0.16, scale: 0.9, speed: 8 },
+        { x: width * 0.55, y: height * 0.12, scale: 1.15, speed: 5 },
+        { x: width * 0.85, y: height * 0.2, scale: 0.8, speed: 7 }
+      ];
+
+      // Ikan & Hiu yang berenang di laut
+      const seaTop = getSeaSurfaceY();
+      const seaBottom = height;
+      const seaHeight = Math.max(120, seaBottom - seaTop);
+
+      gameState.swimmingCreatures = [
+        { type: 'shark', x: width * 0.22, y: seaTop + seaHeight * 0.58, dir: 1, speed: 42, scale: 1.1 },
+        { type: 'blue_fish', x: width * 0.42, y: seaTop + seaHeight * 0.3, dir: -1, speed: 32, scale: 0.75 },
+        { type: 'orange_fish', x: width * 0.15, y: seaTop + seaHeight * 0.35, dir: 1, speed: 28, scale: 0.65 },
+        { type: 'yellow_fish', x: width * 0.35, y: seaTop + seaHeight * 0.75, dir: -1, speed: 36, scale: 0.7 },
+        { type: 'purple_fish', x: width * 0.55, y: seaTop + seaHeight * 0.48, dir: -1, speed: 25, scale: 0.65 }
+      ];
+    }
+
+    function getSeaSurfaceY() {
+      return height * 0.54;
+    }
+
+    // Posisi ujung lengan crane mobil ekskavator
+    function getCraneTipPosition() {
+      const isMobile = width < 640;
+      const baseX = isMobile ? width * 0.76 : width * 0.74;
+      const baseY = getSeaSurfaceY() - (isMobile ? 22 : 28);
+      const bob = Math.sin(gameState.excavatorBounce) * 2.5;
+
+      // Sudut lengan turun sedikit saat menurunkan kail
+      const angleOffset = gameState.hookProgress * 0.14;
+      const armLength = isMobile ? Math.min(width * 0.38, 175) : Math.min(width * 0.32, 260);
+      const tipX = baseX - Math.cos(0.42 - angleOffset) * armLength;
+      const tipY = (baseY - 45 + bob) - Math.sin(0.42 - angleOffset) * armLength;
+
+      return { x: tipX, y: tipY };
+    }
+
+    // Posisi kail pancing saat ini
+    function getHookScreenPosition() {
+      const tip = getCraneTipPosition();
+      const seaY = getSeaSurfaceY();
+      const maxDepth = Math.min(height * 0.24, 150);
+      const targetY = seaY + maxDepth;
+
+      const shakeX = gameState.phase === 'BITING' ? Math.sin(Date.now() * 0.045) * 6 : 0;
+      const currentY = tip.y + 24 + gameState.hookProgress * (targetY - (tip.y + 24));
+
+      return {
+        x: tip.x + shakeX,
+        y: currentY
+      };
+    }
+
+    function spawnSplash(x, y, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * Math.random();
+        const speed = 70 + Math.random() * 140;
+        gameState.splashParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          radius: 3 + Math.random() * 4,
+          alpha: 1,
+          color: i % 2 === 0 ? '#38BDF8' : '#E0F2FE'
+        });
+      }
+    }
+
+    function spawnConfetti(x, y, count = 40) {
+      const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 90 + Math.random() * 240;
+        gameState.confettiParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 120,
+          size: 6 + Math.random() * 6,
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          color: colors[i % colors.length],
+          alpha: 1
+        });
+      }
+    }
+
+    // Klik langsung di area laut pada canvas untuk mempermudah anak
+    canvas.addEventListener('click', (e) => {
+      if (gameState.phase === 'IDLE' || gameState.phase === 'BITING' || gameState.phase === 'WAITING_BITE') {
+        handleMainAction();
+      }
+    });
+
+    /**
+     * ============================================================================
+     * FUNGSI MENGGAMBAR ELEMEN ADEGAN (GAYA KRAYON HANGAT)
+     * ============================================================================
+     */
+    function drawRainbowSun(x, y, radius) {
+      ctx.save();
+      // Sinar matahari garis-garis krayon
+      const rayColors = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7'];
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2 + gameState.waveOffset * 0.15;
+        ctx.strokeStyle = rayColors[i % rayColors.length];
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(angle) * (radius + 7), y + Math.sin(angle) * (radius + 7));
+        ctx.lineTo(x + Math.cos(angle) * (radius + 19), y + Math.sin(angle) * (radius + 19));
+        ctx.stroke();
+      }
+
+      // Lingkaran matahari dengan garis pelangi di dalamnya (sesuai gambar murid!)
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      const bandHeight = (radius * 2) / rayColors.length;
+      rayColors.forEach((col, idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(x - radius, y - radius + idx * bandHeight, radius * 2, bandHeight + 1);
+      });
+
+      ctx.restore();
+
+      // Garis tepi krayon hitam lembut
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawCloud(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 2.8;
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.arc(-22, 6, 16, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.arc(-4, -8, 20, Math.PI * 1, Math.PI * 2);
+      ctx.arc(20, -2, 17, Math.PI * 1.2, Math.PI * 0.3);
+      ctx.arc(26, 10, 12, Math.PI * 1.5, Math.PI * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSeaAndWaves(seaY) {
+      // Gradasi air laut biru cerah
+      const seaGrad = ctx.createLinearGradient(0, seaY, 0, height);
+      seaGrad.addColorStop(0, '#38BDF8');
+      seaGrad.addColorStop(0.45, '#0284C7');
+      seaGrad.addColorStop(1, '#0369A1');
+
+      ctx.fillStyle = seaGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, seaY);
+      for (let x = 0; x <= width; x += 20) {
+        const wy = seaY + Math.sin(x * 0.025 + gameState.waveOffset * 2.5) * 5;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Garis tepi ombak atas gaya krayon
+      ctx.strokeStyle = '#0C4A6E';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += 20) {
+        const wy = seaY + Math.sin(x * 0.025 + gameState.waveOffset * 2.5) * 5;
+        if (x === 0) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+
+      // Riak ombak kecil di dalam laut
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (let row = 0; row < 3; row++) {
+        const ry = seaY + 45 + row * 55;
+        for (let col = 0; col < 4; col++) {
+          const rx = ((col * width * 0.25 + row * 60 + gameState.waveOffset * 25) % (width * 0.7));
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.quadraticCurveTo(rx + 18, ry - 5, rx + 36, ry);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawPierAndBucket(seaY) {
+      const isMobile = width < 640;
+      const pierStartX = isMobile ? width * 0.54 : width * 0.56;
+      const pierTopY = seaY - 12;
+
+      // Dermaga / Daratan Pasir Cokelat Hangat di sisi kanan
+      ctx.fillStyle = '#D97706';
+      ctx.strokeStyle = '#451A03';
+      ctx.lineWidth = 3.5;
+
+      ctx.beginPath();
+      ctx.moveTo(pierStartX, pierTopY + 14);
+      ctx.quadraticCurveTo(pierStartX + 10, pierTopY - 6, pierStartX + 45, pierTopY - 4);
+      ctx.lineTo(width + 10, pierTopY - 4);
+      ctx.lineTo(width + 10, height + 10);
+      ctx.lineTo(pierStartX - 25, height + 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lapisan pasir terang di atas dermaga
+      ctx.fillStyle = '#FBBF24';
+      ctx.beginPath();
+      ctx.moveTo(pierStartX + 6, pierTopY + 6);
+      ctx.quadraticCurveTo(pierStartX + 25, pierTopY - 4, pierStartX + 55, pierTopY - 2);
+      ctx.lineTo(width, pierTopY - 2);
+      ctx.lineTo(width, pierTopY + 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ember Merah di sebelah kanan mobil ekskavator
+      const bucketX = isMobile ? width * 0.89 : width * 0.86;
+      const bucketY = pierTopY - 34;
+
+      ctx.save();
+      ctx.translate(bucketX, bucketY);
+
+      // Ikan-ikan kecil menyembul di ember sesuai skor
+      for (let i = 0; i < gameState.catchesCount; i++) {
+        const offsetX = -8 + (i % 3) * 8;
+        const offsetY = -4 - Math.floor(i / 3) * 5;
+        ctx.fillStyle = i === 1 ? '#94A3B8' : '#38BDF8';
+        ctx.strokeStyle = '#1E293B';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(offsetX, offsetY, 6, 9, (i - 1) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Badan Ember Merah
+      ctx.fillStyle = '#EF4444';
+      ctx.strokeStyle = '#7F1D1D';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-16, 0);
+      ctx.lineTo(16, 0);
+      ctx.lineTo(12, 32);
+      ctx.quadraticCurveTo(0, 36, -12, 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bibir atas ember
+      ctx.fillStyle = '#FCA5A5';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Gagang kawat ember
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 2, 15, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawExcavatorCar(seaY) {
+      const isMobile = width < 640;
+      const baseX = isMobile ? width * 0.76 : width * 0.74;
+      const baseY = seaY - (isMobile ? 22 : 28);
+      const bob = Math.sin(gameState.excavatorBounce) * 2.5;
+      const tip = getCraneTipPosition();
+
+      ctx.save();
+
+      // 1. Lengan Crane / Ekskavator Panjang (Hijau & Biru seperti gambar murid)
+      const shoulderX = baseX - 18;
+      const shoulderY = baseY - 38 + bob;
+      const elbowX = (shoulderX + tip.x) * 0.5 - 8;
+      const elbowY = Math.min(shoulderY, tip.y) - 26;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Lengan bagian bawah (Hijau Cerah)
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 17;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#22C55E';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX, shoulderY);
+      ctx.lineTo(elbowX, elbowY);
+      ctx.stroke();
+
+      // Lengan bagian depan (Biru & Hijau)
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(elbowX, elbowY);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(elbowX, elbowY);
+      ctx.lineTo(tip.x, tip.y);
+      ctx.stroke();
+
+      // Sendi siku & ujung katrol biru
+      ctx.fillStyle = '#2563EB';
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(elbowX, elbowY, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(tip.x, tip.y, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Badan Mobil Ekskavator Lucu
+      ctx.translate(baseX, baseY + bob);
+      const scale = isMobile ? 0.85 : 1.05;
+      ctx.scale(scale, scale);
+
+      // Kabin Utama (Hijau & Biru)
+      ctx.fillStyle = '#22C55E';
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect(-42, -58, 78, 46, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bagian belakang mesin (Hijau muda dengan garis ventilasi)
+      ctx.fillStyle = '#4ADE80';
+      ctx.beginPath();
+      ctx.roundRect(8, -48, 30, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Jendela Kaca Depan + Wajah Ekspresif Lucu
+      ctx.fillStyle = '#BAE6FD';
+      ctx.beginPath();
+      ctx.roundRect(-36, -52, 42, 32, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mata Lucu Mobil Ekskavator
+      const eyeOffsetY = gameState.phase === 'BITING' ? -2 : 0;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(-25, -38 + eyeOffsetY, 6, 0, Math.PI * 2);
+      ctx.arc(-9, -38 + eyeOffsetY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.arc(-26.5, -38 + eyeOffsetY, 2.8, 0, Math.PI * 2);
+      ctx.arc(-10.5, -38 + eyeOffsetY, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mulut Senyum / Kaget saat dapat Hiu
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2.8;
+      if (gameState.phase === 'BITING' || gameState.phase === 'REELING') {
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(-17, -26, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(-17, -29, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+
+      // 3. Roda Rantai Ekskavator (Track Wheels)
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect(-48, -12, 94, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Roda-roda di dalam rantai
+      [-32, -10, 12, 32].forEach((wx) => {
+        ctx.fillStyle = '#94A3B8';
+        ctx.beginPath();
+        ctx.arc(wx, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    function drawFishingLineAndHook() {
+      const tip = getCraneTipPosition();
+      const hook = getHookScreenPosition();
+
+      // Tali pancing
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(hook.x, hook.y);
+      ctx.stroke();
+
+      // Mata Kail Logam
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hook.x, hook.y);
+      ctx.lineTo(hook.x, hook.y + 10);
+      ctx.arc(hook.x - 5, hook.y + 10, 5, 0, Math.PI, false);
+      ctx.stroke();
+
+      // Jika sedang menggigit atau ditarik ke atas, gambar tangkapannya menempel di kail!
+      if ((gameState.phase === 'BITING' || gameState.phase === 'REELING') && gameState.currentItem) {
+        drawCreatureOnCanvas(gameState.currentItem.fishType, hook.x - 8, hook.y + 18, 1, 0.95, true);
+      }
+
+      // Efek tulisan komik "SRET!" saat ikan menyambar
+      if (gameState.sretEffectAlpha > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = gameState.sretEffectAlpha;
+        ctx.translate(hook.x - 15, getSeaSurfaceY() - 28);
+        ctx.rotate(-0.12);
+
+        ctx.font = '900 30px Fredoka, sans-serif';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeText('SRET!', -40, 0);
+        ctx.fillStyle = '#EF4444';
+        ctx.fillText('SRET!', -40, 0);
+        ctx.restore();
+      }
+
+      // Efek tulisan komik "TIT! TIT!" dekat mobil
+      if (gameState.hornEffectAlpha > 0.05) {
+        const isMobile = width < 640;
+        const hx = isMobile ? width * 0.78 : width * 0.76;
+        const hy = getSeaSurfaceY() - (isMobile ? 95 : 115);
+        ctx.save();
+        ctx.globalAlpha = gameState.hornEffectAlpha;
+        ctx.translate(hx, hy);
+        ctx.rotate(0.1);
+        ctx.font = '900 22px Fredoka, sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeText('TIT! TIT!', -35, 0);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillText('TIT! TIT!', -35, 0);
+        ctx.restore();
+      }
+    }
+
+    function drawCreatureOnCanvas(type, x, y, dir = 1, scale = 1, verticalHang = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (verticalHang) {
+        ctx.rotate(Math.PI * 0.45);
+      } else {
+        ctx.scale(dir, 1);
+      }
+      ctx.scale(scale, scale);
+
+      if (type === 'shark') {
+        // Sirip punggung
+        ctx.fillStyle = '#64748B';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(-4, -14);
+        ctx.lineTo(8, -32);
+        ctx.lineTo(16, -12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Badan hiu abu-abu cerah
+        ctx.fillStyle = '#94A3B8';
+        ctx.beginPath();
+        ctx.moveTo(38, 0);
+        ctx.quadraticCurveTo(15, -20, -24, -10);
+        ctx.lineTo(-42, -22);
+        ctx.lineTo(-35, 0);
+        ctx.lineTo(-42, 20);
+        ctx.lineTo(-24, 10);
+        ctx.quadraticCurveTo(15, 22, 38, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Mulut bergigi lucu
+        ctx.fillStyle = '#FCA5A5';
+        ctx.beginPath();
+        ctx.arc(22, 4, 8, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mata hiu
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(20, -5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(21.5, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const colors = {
+          blue_fish: '#38BDF8',
+          orange_fish: '#FB923C',
+          yellow_fish: '#FACC15',
+          purple_fish: '#C084FC',
+          crab: '#EF4444'
+        };
+        ctx.fillStyle = colors[type] || '#38BDF8';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.5;
+
+        // Ekor
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-28, -11);
+        ctx.lineTo(-28, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Badan oval
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mata ikan
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(10, -3, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(11, -3, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * ============================================================================
+     * GAME LOOP & ANIMASI UTAMA
+     * ============================================================================
+     */
+    let lastTimestamp = 0;
+
+    function update(dt) {
+      gameState.waveOffset += dt;
+      gameState.excavatorBounce += dt * 3;
+
+      if (gameState.sretEffectAlpha > 0) {
+        gameState.sretEffectAlpha = Math.max(0, gameState.sretEffectAlpha - dt * 0.75);
+      }
+      if (gameState.hornEffectAlpha > 0) {
+        gameState.hornEffectAlpha = Math.max(0, gameState.hornEffectAlpha - dt * 0.85);
+      }
+
+      // Update awan
+      gameState.clouds.forEach((c) => {
+        c.x += c.speed * dt;
+        if (c.x > width + 80) c.x = -80;
+      });
+
+      // Update ikan-ikan yang berenang di laut
+      const maxFishX = width * 0.50;
+      gameState.swimmingCreatures.forEach((f) => {
+        f.x += f.dir * f.speed * dt;
+        if (f.x > maxFishX) {
+          f.x = maxFishX;
+          f.dir = -1;
+        } else if (f.x < 45) {
+          f.x = 45;
+          f.dir = 1;
+        }
+      });
+
+      // Logika pergerakan kail pancing
+      if (gameState.phase === 'LOWERING') {
+        gameState.hookProgress += dt * 1.4;
+        if (gameState.hookProgress >= 1) {
+          gameState.hookProgress = 1;
+          gameState.phase = 'WAITING_BITE';
+          playSplashSound();
+          spawnSplash(getHookScreenPosition().x, getSeaSurfaceY(), 10);
+          updateMainButtonUI();
+        }
+      } else if (gameState.phase === 'WAITING_BITE') {
+        gameState.biteTimer += dt;
+        if (gameState.biteTimer >= gameState.biteTargetTime) {
+          triggerFishBite();
+        }
+      } else if (gameState.phase === 'REELING') {
+        gameState.hookProgress -= dt * 1.75;
+        if (gameState.hookProgress <= 0) {
+          gameState.hookProgress = 0;
+          openReadingModal();
+        }
+      }
+
+      // Update partikel cipratan air
+      for (let i = gameState.splashParticles.length - 1; i >= 0; i--) {
+        const p = gameState.splashParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 380 * dt;
+        p.alpha -= dt * 1.8;
+        if (p.alpha <= 0) gameState.splashParticles.splice(i, 1);
+      }
+
+      // Update partikel confetti perayaan
+      for (let i = gameState.confettiParticles.length - 1; i >= 0; i--) {
+        const c = gameState.confettiParticles[i];
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.vy += 280 * dt;
+        c.rotation += c.vRot;
+        c.alpha -= dt * 0.65;
+        if (c.alpha <= 0) gameState.confettiParticles.splice(i, 1);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Langit & Matahari Pelangi
+      const sunX = width < 640 ? 64 : 95;
+      const sunY = width < 640 ? 92 : 105;
+      const sunR = width < 640 ? 28 : 38;
+      drawRainbowSun(sunX, sunY, sunR);
+
+      // 2. Awan
+      gameState.clouds.forEach((c) => drawCloud(c.x, c.y, c.scale));
+
+      // 3. Laut Berombak
+      const seaY = getSeaSurfaceY();
+      drawSeaAndWaves(seaY);
+
+      // 4. Ikan & Hiu di dalam laut
+      gameState.swimmingCreatures.forEach((f) => {
+        // Sembunyikan hiu latar belakang saat hiu sedang ditarik di kail
+        if (
+          f.type === 'shark' &&
+          gameState.currentItem &&
+          gameState.currentItem.fishType === 'shark' &&
+          (gameState.phase === 'BITING' || gameState.phase === 'REELING')
+        ) {
+          return;
+        }
+        drawCreatureOnCanvas(f.type, f.x, f.y + Math.sin(gameState.waveOffset * 3 + f.x) * 4, f.dir, f.scale, false);
+      });
+
+      // 5. Dermaga & Ember Merah
+      drawPierAndBucket(seaY);
+
+      // 6. Mobil Ekskavator & Lengan Crane
+      drawExcavatorCar(seaY);
+
+      // 7. Tali Kail & Tangkapan
+      drawFishingLineAndHook();
+
+      // 8. Partikel Cipratan Air
+      gameState.splashParticles.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 9. Partikel Confetti
+      gameState.confettiParticles.forEach((c) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, c.alpha);
+        ctx.translate(c.x, c.y);
+        ctx.rotate((c.rotation * Math.PI) / 180);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+        ctx.restore();
+      });
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Mulai permainan saat halaman siap
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      prepareDeck();
+      updateScoreDotsUI();
+      updateMainButtonUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
