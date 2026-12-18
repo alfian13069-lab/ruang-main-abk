@@ -36,6 +36,15 @@
       border-bottom-width: 2px;
     }
 
+    .pin-key {
+      border-bottom-width: 4px;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease;
+    }
+    .pin-key:active {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
+    }
+
     .card-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -59,32 +68,93 @@
     .empty-slot {
       border-style: dashed;
     }
+
+    @keyframes shakePin {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .pin-shake {
+      animation: shakePin 0.35s ease-in-out;
+    }
   </style>
 </head>
 <body class="w-full h-full flex flex-col bg-gradient-to-b from-sky-50 via-blue-50 to-indigo-50 text-slate-800">
 
-  <!-- HEADER SEDERHANA -->
-  <header class="w-full px-4 pt-4 pb-2 sm:px-6 flex items-center justify-between gap-3 shrink-0">
-    <div>
-      <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Ruang Main & Belajar</h1>
-      <p class="text-xs sm:text-sm font-semibold text-slate-500">Pilih game untuk mulai belajar</p>
-    </div>
-    <span class="px-3 py-1 rounded-full bg-white border border-sky-200 text-sky-700 text-xs sm:text-sm font-bold shadow-sm">
-      10 Slot Game
-    </span>
-  </header>
+  <!-- LAYAR LOGIN PIN (5 DIGIT) -->
+  <section id="pinGate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-sky-100 via-blue-100 to-indigo-100">
+    <div id="pinCard" class="w-full max-w-sm bg-white border-2 border-sky-200 rounded-3xl p-5 sm:p-6 shadow-xl text-center">
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Masuk Ruang Main</h1>
+      <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-1">Masukkan 5 angka PIN</p>
 
-  <!-- DAFTAR KARTU GAME GENERAL -->
-  <main class="flex-1 w-full overflow-y-auto px-4 pb-6 pt-2 sm:px-6">
-    <div id="gameGrid" class="card-grid max-w-6xl mx-auto"></div>
-  </main>
+      <!-- Indikator 5 Digit -->
+      <div id="pinDots" class="flex items-center justify-center gap-2.5 my-4" aria-label="Digit PIN">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all"></span>
+      </div>
+
+      <p id="pinError" class="h-5 text-xs sm:text-sm font-bold text-rose-600 mb-2"></p>
+
+      <!-- Keypad Angka -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="appendPin('1')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">1</button>
+        <button type="button" onclick="appendPin('2')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">2</button>
+        <button type="button" onclick="appendPin('3')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">3</button>
+        <button type="button" onclick="appendPin('4')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">4</button>
+        <button type="button" onclick="appendPin('5')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">5</button>
+        <button type="button" onclick="appendPin('6')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">6</button>
+        <button type="button" onclick="appendPin('7')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">7</button>
+        <button type="button" onclick="appendPin('8')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">8</button>
+        <button type="button" onclick="appendPin('9')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">9</button>
+        <button type="button" onclick="clearPin()" class="pin-key py-3.5 rounded-2xl bg-slate-100 border-2 border-slate-200 border-b-slate-300 text-sm font-bold text-slate-700">Hapus</button>
+        <button type="button" onclick="appendPin('0')" class="pin-key py-3.5 rounded-2xl bg-sky-50 border-2 border-sky-200 border-b-sky-300 text-xl font-bold text-slate-900">0</button>
+        <button type="button" onclick="backspacePin()" class="pin-key py-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 border-b-amber-300 text-sm font-bold text-amber-800">&larr;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- KONTEN PORTAL UTAMA -->
+  <div id="portalContent" class="hidden w-full h-full flex flex-col">
+    <!-- HEADER SEDERHANA -->
+    <header class="w-full px-4 pt-4 pb-2 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Ruang Main & Belajar</h1>
+        <p class="text-xs sm:text-sm font-semibold text-slate-500">Pilih game untuk mulai belajar</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-full bg-white border border-sky-200 text-sky-700 text-xs sm:text-sm font-bold shadow-sm">
+          10 Slot Game
+        </span>
+        <button type="button" onclick="lockPortal()" class="px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-bold shadow-sm">
+          Kunci
+        </button>
+      </div>
+    </header>
+
+    <!-- DAFTAR KARTU GAME GENERAL -->
+    <main class="flex-1 w-full overflow-y-auto px-4 pb-6 pt-2 sm:px-6">
+      <div id="gameGrid" class="card-grid max-w-6xl mx-auto"></div>
+    </main>
+  </div>
 
   <script>
+    /**
+     * PIN sementara: 13579
+     * Catatan: ini gate sederhana di sisi browser (bukan keamanan server/private repo).
+     */
+    const ACCESS_PIN = '13579';
+    const SESSION_KEY = 'abk_portal_unlocked_v1';
+    let enteredPin = '';
+
     /**
      * =========================================================================
      * DAFTAR GAME (GENERAL)
      * Cukup ubah title (nama game), desc (gunanya), dan url (nama file HTML).
-     * Tidak perlu ganti icon, warna, atau desain tombol!
      * =========================================================================
      */
     const GAMES = [
@@ -93,7 +163,7 @@
         desc: 'Belajar membaca suku kata & kata sambil memancing ikan dan hiu di laut.',
         url: 'mobilmancing.html'
       },
-     {
+      {
         title: 'Menara Abjad A-Z',
         desc: 'Menyusun balok huruf A sampai Z menjadi gedung tinggi hingga ke luar angkasa.',
         url: 'balokabjad.html'
@@ -140,6 +210,69 @@
       }
     ];
 
+    function renderPinDots() {
+      const dots = document.querySelectorAll('#pinDots span');
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-sky-600 bg-sky-500 scale-110 transition-all';
+        } else {
+          dot.className = 'w-3.5 h-3.5 rounded-full border-2 border-sky-400 bg-white transition-all';
+        }
+      });
+    }
+
+    function appendPin(digit) {
+      if (enteredPin.length >= ACCESS_PIN.length) return;
+      document.getElementById('pinError').textContent = '';
+      enteredPin += digit;
+      renderPinDots();
+
+      if (enteredPin.length === ACCESS_PIN.length) {
+        if (enteredPin === ACCESS_PIN) {
+          sessionStorage.setItem(SESSION_KEY, '1');
+          unlockPortal();
+        } else {
+          const pinCard = document.getElementById('pinCard');
+          document.getElementById('pinError').textContent = 'PIN salah, coba lagi.';
+          pinCard.classList.remove('pin-shake');
+          void pinCard.offsetWidth;
+          pinCard.classList.add('pin-shake');
+          setTimeout(() => {
+            enteredPin = '';
+            renderPinDots();
+          }, 300);
+        }
+      }
+    }
+
+    function backspacePin() {
+      if (enteredPin.length === 0) return;
+      document.getElementById('pinError').textContent = '';
+      enteredPin = enteredPin.slice(0, -1);
+      renderPinDots();
+    }
+
+    function clearPin() {
+      document.getElementById('pinError').textContent = '';
+      enteredPin = '';
+      renderPinDots();
+    }
+
+    function unlockPortal() {
+      document.getElementById('pinGate').classList.add('hidden');
+      document.getElementById('portalContent').classList.remove('hidden');
+      renderGames();
+    }
+
+    function lockPortal() {
+      sessionStorage.removeItem(SESSION_KEY);
+      enteredPin = '';
+      renderPinDots();
+      document.getElementById('pinError').textContent = '';
+      document.getElementById('portalContent').classList.add('hidden');
+      document.getElementById('pinGate').classList.remove('hidden');
+    }
+
     function renderGames() {
       const grid = document.getElementById('gameGrid');
       grid.innerHTML = '';
@@ -181,7 +314,11 @@
       });
     }
 
-    renderGames();
+    if (sessionStorage.getItem(SESSION_KEY) === '1') {
+      unlockPortal();
+    } else {
+      renderPinDots();
+    }
   </script>
 </body>
 </html>
