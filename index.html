@@ -80,6 +80,32 @@
       animation: shakePin 0.35s ease-in-out;
     }
   </style>
+<style>/* tema arcade */
+body{background:#0b0a24 radial-gradient(circle at 50% -10%,#3b1d8f,#0b0a24 65%)!important;color:#fff!important}
+#pinGate{background:#0b0a24 radial-gradient(circle,#3b1d8f,#0b0a24 70%)!important;overflow-y:auto;align-items:safe center!important}
+#pinCard{background:#17153f!important;border-color:#22d3ee!important;box-shadow:0 0 28px #22d3ee66!important}
+#pinCard h1,header h1{color:#fde047!important;text-shadow:0 3px 0 #b45309;letter-spacing:.5px}
+#pinCard p,header p{color:#a5f3fc!important}
+#pinError{color:#fda4af!important}
+.pin-key{background:#312e81!important;border-color:#818cf8!important;color:#fff!important;box-shadow:0 4px 0 #1e1b4b}
+header span,header button{background:#17153f!important;border-color:#22d3ee!important;color:#a5f3fc!important;min-height:40px}
+#gameGrid>a{--c:#22d3ee;background:linear-gradient(160deg,#2a2670,#15133a)!important;border-color:var(--c)!important;box-shadow:0 6px 0 #05041a,0 0 18px -4px var(--c)}
+#gameGrid>a:nth-child(6n+2){--c:#f472b6}
+#gameGrid>a:nth-child(6n+3){--c:#facc15}
+#gameGrid>a:nth-child(6n+4){--c:#4ade80}
+#gameGrid>a:nth-child(6n+5){--c:#c084fc}
+#gameGrid>a:nth-child(6n){--c:#fb923c}
+#gameGrid>a::before{font-size:44px;line-height:1.2;content:"🎣"}
+#gameGrid>a:nth-child(2)::before{content:"🧱"}
+#gameGrid>a:nth-child(3)::before{content:"🏎️"}
+#gameGrid>a:nth-child(4)::before{content:"🪥"}
+#gameGrid>a:nth-child(5)::before{content:"🦁"}
+#gameGrid>a:nth-child(6)::before{content:"🚂"}
+#gameGrid h2{color:#fff!important}
+#gameGrid p{color:#c7d2fe!important}
+#gameGrid>a>div:last-child{background:var(--c);color:#0b0a24!important;text-align:center;padding:10px;border-radius:12px}
+#gameGrid>.empty-slot{background:#ffffff0d!important;border-color:#4c4a80!important}
+</style>
 </head>
 <body class="w-full h-full flex flex-col bg-gradient-to-b from-sky-50 via-blue-50 to-indigo-50 text-slate-800">
 
@@ -287,13 +313,13 @@
           link.innerHTML = `
             <div>
               <div class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold mb-2">
-                SIAP MAIN
+                ▶ SIAP MAIN
               </div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${game.title}</h2>
               <p class="text-xs sm:text-sm font-medium text-slate-600 mt-1.5 leading-relaxed">${game.desc}</p>
             </div>
             <div class="mt-3 text-xs sm:text-sm font-bold text-sky-600">
-              Mainkan &rarr;
+              MAIN ▶
             </div>
           `;
           grid.appendChild(link);
