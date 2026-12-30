@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jejak Bintang</title></head><body>
+<script src="umum.js"></script>
+<style>canvas{width:min(100%,440px,68dvh);aspect-ratio:1;touch-action:none;background:#0004;border:3px solid #818cf8;border-radius:24px}</style>
+<canvas id="c" width="400" height="400"></canvas>
+<script>
+const G=[['garis',[[50,200],[125,200],[200,200],[275,200],[350,200]]],['segitiga',[[200,60],[340,320],[60,320],[200,60]]],['persegi',[[80,80],[320,80],[320,320],[80,320],[80,80]]],['rumah',[[80,340],[80,180],[200,70],[320,180],[320,340],[80,340]]],['bintang',[[200,40],[295,330],[48,150],[352,150],[105,330],[200,40]]]];
+const c=el('c'),x=c.getContext('2d');let i=-1,n,P,tahan=false;
+function gambar(){x.clearRect(0,0,400,400);const garis=(a,col,l,d)=>{x.beginPath();a.forEach(p=>x.lineTo(...p));x.strokeStyle=col;x.lineWidth=l;x.setLineDash(d);x.stroke()};
+garis(P,'#a5b4fc88',6,[10,12]);x.shadowColor='#fde047';x.shadowBlur=18;garis(P.slice(0,n),'#fde047',12,[]);x.shadowBlur=0;x.textAlign='center';x.textBaseline='middle';
+P.forEach((p,k)=>{if(k>=n||k==n-1){x.font=(k==n?52:30)+'px sans-serif';x.fillText(k==n?'🌟':'⭐',...p)}})}
+function sentuh(e){if(!tahan||n>=P.length)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*400/r.width,py=(e.clientY-r.top)*400/r.height;
+if(Math.hypot(px-P[n][0],py-P[n][1])<40){n++;gambar();if(n==P.length)hebat(baru)}}
+c.onpointerdown=e=>{tahan=true;sentuh(e)};c.onpointermove=sentuh;onpointerup=()=>tahan=false;
+function baru(){i=(i+1)%G.length;P=G[i][1];n=0;gambar();tanya('Ikuti bintang besar, buat '+G[i][0])}
+mulai('Jejak Bintang',baru)
+</script>
+</body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Teman Perasaan</title></head><body>
+<script src="umum.js"></script>
+<style>body{--bg:linear-gradient(#7c3aed,#db2777)}svg{width:min(60vw,240px)}</style>
+<h3 id="cerita"></h3><div id="monster"></div><div class="row" id="pilih"></div>
+<script>
+const mata='<circle cx="70" cy="85" r="18" fill="#fff"/><circle cx="130" cy="85" r="18" fill="#fff"/><circle cx="70" cy="88" r="8"/><circle cx="130" cy="88" r="8"/>';
+const garis=d=>`<path d="${d}" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>`;
+const R={Senang:['#facc15',garis('M65 130Q100 170 135 130'),['Aku dapat hadiah.','Aku bermain bersama teman.']],
+Sedih:['#60a5fa',garis('M65 150Q100 115 135 150')+'<path d="M62 105q-12 22 0 24t0-24" fill="#fff"/>',['Balonku terbang jauh.','Es krimku jatuh.']],
+Marah:['#f87171',garis('M50 58L88 72M150 58L112 72M70 145Q100 128 130 145'),['Mainanku direbut.','Menaraku dirobohkan.']],
+Takut:['#c4b5fd','<ellipse cx="100" cy="142" rx="16" ry="22"/>'+garis('M52 62L85 50M148 62L115 50'),['Ada petir besar.','Kamarku gelap sekali.']]};
+let jawab;
+function baru(){jawab=acak(Object.keys(R));const[w,m,c]=R[jawab],s=acak(c);
+el('monster').innerHTML=`<svg viewBox="0 0 200 200"><path d="M45 45L35 8l40 25M155 45l10-37-40 25" fill="${w}"/><circle cx="100" cy="110" r="85" fill="${w}"/>${mata}${m}</svg>`;pop(el('monster'));
+el('cerita').textContent=s;tanya(s+' Bagaimana perasaanku?')}
+mulai('Teman Perasaan',()=>{for(const k in R){const b=document.createElement('button');b.textContent={Senang:'😊',Sedih:'😢',Marah:'😠',Takut:'😨'}[k]+' '+k;b.onclick=()=>{ucap(k);if(k==jawab)hebat(baru);else setTimeout(()=>ucap('Coba lihat wajahku lagi'),900)};el('pilih').append(b)}baru()})
+</script>
+</body></html>

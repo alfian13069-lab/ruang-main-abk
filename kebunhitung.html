@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kebun Hitung</title></head><body>
+<script src="umum.js"></script>
+<style>body{--bg:linear-gradient(#38bdf8,#86efac 55%,#15803d)}#pohon{background:radial-gradient(#22c55e,#166534);border-radius:45%;padding:22px;width:min(100%,420px);min-height:220px}#pohon button{background:none;box-shadow:none;font-size:44px;padding:2px}#keranjang{font-size:30px;background:#b45309;border-radius:12px 12px 50px 50px;padding:14px;width:min(100%,360px);min-height:84px}</style>
+<div id="pohon" class="row"></div><div id="keranjang">🧺</div>
+<script>
+let target,n;
+function baru(){n=0;target=1+(Math.random()*10|0);el('keranjang').textContent='🧺';el('pohon').innerHTML='';
+for(let i=0;i<10;i++){const b=document.createElement('button');b.textContent='🍎';b.onclick=()=>{if(n>=target)return;b.style.visibility='hidden';el('keranjang').textContent+='🍎';pop(el('keranjang'));ucap(String(++n));if(n==target)setTimeout(()=>hebat(baru),900)};el('pohon').append(b)}
+tanya('Petik '+target+' apel')}
+mulai('Kebun Hitung',baru)
+</script>
+</body></html>

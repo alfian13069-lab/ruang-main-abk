@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pabrik Warna & Bentuk</title></head><body>
+<script src="umum.js"></script>
+<style>body{--bg:linear-gradient(#0f766e,#134e4a)}#robot{font-size:70px}#belt{width:100%;max-width:460px;height:150px;display:grid;place-items:center;border-bottom:22px dashed #94a3b8;background:#0004;border-radius:16px}.s{width:90px;height:90px}.bulat{border-radius:50%}.segitiga{clip-path:polygon(50% 0,100% 100%,0 100%)}.kotak{width:150px;height:110px}.kotak .s{width:55px;height:55px;margin:auto}</style>
+<div id="robot">🤖</div><div id="belt"></div><div class="row" id="kotak"></div>
+<script>
+const W={merah:'#ef4444',kuning:'#facc15',biru:'#3b82f6'},B=['bulat','persegi','segitiga'];let mode='warna',b,w,ronde=0;
+const bentuk=(x,c)=>`<div class="s ${x}" style="background:${c}"></div>`;
+function baru(){mode=(ronde++/5|0)%2?'bentuk':'warna';w=acak(Object.keys(W));b=acak(B);el('belt').innerHTML=bentuk(b,W[w]);pop(el('belt'));el('kotak').innerHTML='';
+for(const k of mode=='warna'?Object.keys(W):B){const t=document.createElement('button');t.className='kotak';t.setAttribute('aria-label',k);t.innerHTML=bentuk(mode=='warna'?'persegi':k,mode=='warna'?W[k]:'#64748b');t.onclick=()=>{if(k==(mode=='warna'?w:b)){pop(el('robot'));el('kotak').style.pointerEvents='none';hebat(()=>{el('kotak').style.pointerEvents='';baru()})}else ucap('Ini '+k+'. Ayo coba lagi')};el('kotak').append(t)}
+tanya(mode=='warna'?'Masukkan ke kotak warna yang sama':'Masukkan ke kotak bentuk yang sama')}
+mulai('Pabrik Warna',baru)
+</script>
+</body></html>
