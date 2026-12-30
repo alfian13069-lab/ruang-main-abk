@@ -126,6 +126,24 @@
             animation: softConfetti linear forwards;
         }
     </style>
+<style>/* perbaikan tombol terpotong */
+body.h-screen{height:100vh!important;height:100dvh!important}
+body.min-h-screen{min-height:100dvh!important;height:auto!important;overflow-y:auto!important}
+body{padding-bottom:env(safe-area-inset-bottom,0px)!important;box-sizing:border-box}
+#menu-screen{justify-content:safe space-between}
+[class*="max-h-[92vh]"]{max-height:92dvh!important}
+[id$="-modal"],[id$="Modal"]{overflow-y:auto;align-items:safe center!important}
+button{touch-action:manipulation}
+</style>
+<style>/* tema arcade game */
+button{filter:drop-shadow(0 4px 0 rgba(15,10,60,.35));transition:transform .1s}
+button:active{transform:translateY(3px) scale(.97);filter:none}
+header,header+div{box-shadow:0 0 22px -4px #22d3ee}
+header h1{letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+[id$="-modal"]>div,[id$="Modal"]>div{box-shadow:0 0 0 4px #facc15,0 0 40px #c084fc}
+body{background:radial-gradient(circle at 15% 20%,#fff7 0 1.5px,transparent 2px) 0 0/90px 110px,radial-gradient(circle at 70% 60%,#fff5 0 1px,transparent 2px) 0 0/60px 70px,linear-gradient(#24146b,#0b0a24) fixed!important}
+header{border-color:#22d3ee!important}
+</style>
 </head>
 <body class="flex flex-col min-h-screen p-2.5 sm:p-4">
 
